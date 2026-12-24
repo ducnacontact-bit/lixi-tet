@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <base href="./" />
   <meta name="theme-color" content="#8b1822" />
   <title>Quản trị · Lì Xì Tết</title>
   <link rel="stylesheet" href="admin.css?v=20261224-5" />
@@ -22,7 +23,7 @@
         <button type="submit">Đăng nhập quản trị <span>→</span></button>
       </form>
 
-      <a href="/">← Về trang người chơi</a>
+      <a href="./">← Về trang người chơi</a>
     </section>
 
     <section id="dashboardView" hidden>
@@ -36,8 +37,8 @@
           </div>
         </div>
         <div class="header-actions">
-          <a href="/" class="button ghost">Trang người chơi</a>
-          <a href="/api/admin/export.csv" class="button export">Xuất CSV <span>↓</span></a>
+          <a href="./" class="button ghost">Trang người chơi</a>
+          <a href="api/admin/export.csv" class="button export">Xuất CSV <span>↓</span></a>
           <button id="logout" type="button" class="button secondary">Đăng xuất</button>
         </div>
       </header>

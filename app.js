@@ -1,5 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const APP_BASE = window.location.pathname === '/lixi-tet' || window.location.pathname.startsWith('/lixi-tet/') ? '/lixi-tet' : '';
+const appPath = path => `${APP_BASE}${path}`;
 
 let fortunes = [];
 let loggedIn = false;
@@ -21,9 +23,9 @@ const envelopeMeta = {
 };
 
 const audioManager = (() => {
-  const bgm = new Audio('/audio/tet-bgm.mp3');
+  const bgm = new Audio(appPath('/audio/tet-bgm.mp3'));
   bgm.loop = true; bgm.volume = .18;
-  const files = { shake: new Audio('/audio/shake.wav'), lixi: new Audio('/audio/lixi-open.wav') };
+  const files = { shake: new Audio(appPath('/audio/shake.wav')), lixi: new Audio(appPath('/audio/lixi-open.wav')) };
   Object.values(files).forEach(audio => { audio.volume = .65; });
   return {
     playBgm() { if (soundOn) bgm.play().catch(() => {}); },
@@ -38,7 +40,7 @@ function escapeHTML(value) {
 }
 
 async function api(url, options = {}) {
-  const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
+  const response = await fetch(/^https?:\/\//.test(url) ? url : appPath(url), { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || 'Có lỗi xảy ra');
   return data;
@@ -66,7 +68,7 @@ function updateSoundButton() {
 
 function mountAuth() {
   if ($('#authModal')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="authModal"><div class="result-modal auth-modal"><button class="modal-close" id="closeAuth" type="button" aria-label="Đóng">×</button><div class="modal-flower">✿</div><p class="eyebrow">MỞ LỘC RIÊNG DÀNH CHO BẠN</p><h3 class="modal-title">Đăng nhập để nhận lộc</h3><p class="modal-message">Chọn một tài khoản mạng xã hội để bắt đầu. Không cần tạo mật khẩu mới.</p><div class="auth-links"><a class="primary-button" href="/auth/google">Đăng nhập bằng Google <span>↗</span></a><a class="outline-button" href="/auth/facebook">Đăng nhập bằng Facebook</a></div><small class="auth-note">Chúng tôi chỉ lưu thông tin cần thiết để tạo phiên chơi.</small></div></div>`);
+  document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="authModal"><div class="result-modal auth-modal"><button class="modal-close" id="closeAuth" type="button" aria-label="Đóng">×</button><div class="modal-flower">✿</div><p class="eyebrow">MỞ LỘC RIÊNG DÀNH CHO BẠN</p><h3 class="modal-title">Đăng nhập để nhận lộc</h3><p class="modal-message">Chọn một tài khoản mạng xã hội để bắt đầu. Không cần tạo mật khẩu mới.</p><div class="auth-links"><a class="primary-button" href="${appPath('/auth/google')}">Đăng nhập bằng Google <span>↗</span></a><a class="outline-button" href="${appPath('/auth/facebook')}">Đăng nhập bằng Facebook</a></div><small class="auth-note">Chúng tôi chỉ lưu thông tin cần thiết để tạo phiên chơi.</small></div></div>`);
   $('#closeAuth').addEventListener('click', () => $('#authModal')?.remove());
 }
 
@@ -349,7 +351,7 @@ function previewStory() {
 
 function sharePost() {
   if (!rewardShare) return;
-  const page = new URL('/share/reward/' + rewardShare.id, shareOrigin || location.origin);
+  const page = new URL(appPath('/share/reward/' + rewardShare.id), shareOrigin || location.origin);
   const note = $('#shareNote');
   if (/^(localhost$|127\.|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(page.hostname) || page.hostname.endsWith('.local')) {
     const preview = document.createElement('a');

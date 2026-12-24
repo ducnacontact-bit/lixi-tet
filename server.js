@@ -25,17 +25,33 @@ const assetRoot = process.cwd();
 
 const app = express();
 const port = process.env.PORT || 5500;
+const normalizePrefix = value => {
+  const prefix = String(value || '').trim();
+  if (!prefix || prefix === '/') return '';
+  return '/' + prefix.replace(/^\/+|\/+$/g, '');
+};
+const configuredPrefix = normalizePrefix(process.env.APP_BASE_PATH);
 const adminUser = process.env.ADMIN_USER || 'admin';
 const adminPassword = process.env.ADMIN_PASSWORD || 'tet2026';
 const callbackUrls = {
-  google: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${port}/auth/callback/google`,
-  facebook: process.env.FACEBOOK_CALLBACK_URL || `http://localhost:${port}/auth/callback/facebook`
+  google: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${port}${configuredPrefix}/auth/callback/google`,
+  facebook: process.env.FACEBOOK_CALLBACK_URL || `http://localhost:${port}${configuredPrefix}/auth/callback/facebook`
 };
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 if (process.env.VERCEL) app.set('trust proxy', 1);
 app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
+app.use((req, res, next) => {
+  const forwarded = normalizePrefix(req.headers['x-forwarded-prefix']);
+  const match = [forwarded, configuredPrefix, '/lixi-tet'].filter(Boolean)
+    .find(prefix => req.url === prefix || req.url.startsWith(prefix + '/'));
+  if (!match) return next();
+  req.basePath = match;
+  if (req.url === match && req.method === 'GET') return res.redirect(308, match + '/');
+  req.url = req.url.slice(match.length) || '/';
+  next();
+});
 // Never serve database files, server sources or local profiles.
 for (const file of ['index.html','app.js','styles.css','ui-refresh.css','admin.html','admin.js','admin.css']) {
   app.get(file === 'index.html' ? ['/', '/index.html'] : '/' + file, (req,res) => {
@@ -65,29 +81,32 @@ for (const op of ['rewards','fortunes','history']) {
   app.get('/api/' + op, route(async (req,res) => res.json(await store(op))));
 }
 // Only public reward details belong in a Facebook preview.
-const shareOrigin = process.env.SHARE_ORIGIN ? new URL(process.env.SHARE_ORIGIN).origin : '';
+const shareOriginUrl = process.env.SHARE_ORIGIN ? new URL(process.env.SHARE_ORIGIN) : null;
+const shareOrigin = shareOriginUrl ? shareOriginUrl.origin : '';
+const sharePrefix = shareOriginUrl ? normalizePrefix(shareOriginUrl.pathname) : '';
 app.get('/share/reward/:id', route(async (req, res) => {
-  if (!/^(sample|[0-9]{1,9})$/.test(req.params.id)) return res.redirect('/');
+  if (!/^(sample|[0-9]{1,9})$/.test(req.params.id)) return res.redirect(req.basePath || configuredPrefix || '/');
   const item = req.params.id === 'sample'
     ? { title: 'Lộc đầu xuân · Bản thử', amount: 50000, message: 'Chúc bạn năm mới bình an, vạn sự như ý!' }
     : await store('preview',{id:Number(req.params.id)});
-  if (!item) return res.redirect('/');
+  if (!item) return res.redirect(req.basePath || configuredPrefix || '/');
   const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   const title = escape(item.title + ' · ' + item.amount.toLocaleString('vi-VN') + 'đ');
   const message = escape(item.message);
   const origin = escape(shareOrigin || req.protocol + '://' + req.get('host'));
+  const basePath = req.basePath || configuredPrefix || sharePrefix || '';
   res.type('html').send(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>${title} · Lộc Đầu Xuân</title>
     <meta property="og:type" content="website">
-    <meta property="og:url" content="${origin}${escape(req.path)}">
-    <meta property="og:image" content="${origin}/images/bo-background-li-xi-tet/02-envelope-background.png">
+    <meta property="og:url" content="${origin}${basePath}${escape(req.path)}">
+    <meta property="og:image" content="${origin}${basePath}/images/bo-background-li-xi-tet/02-envelope-background.png">
     <meta property="og:title" content="${title} · Lộc Đầu Xuân">
     <meta property="og:description" content="${message}">
-    <link rel="stylesheet" href="/ui-refresh.css?v=2027-32"></head>
+    <link rel="stylesheet" href="${basePath}/ui-refresh.css?v=2027-32"></head>
     <body class="shared-gift"><main><p>ĐINH MÙI 2027</p><h1>${title}</h1>
-    <p>${message}</p><a href="/">Hái lộc đầu xuân →</a></main></body></html>`);
+    <p>${message}</p><a href="${basePath || '/'}">Hái lộc đầu xuân →</a></main></body></html>`);
 }));
 app.get('/api/auth/me', (req, res) => {
   if (req.session.user) getDeviceId(req, res);
@@ -98,7 +117,7 @@ app.post('/api/auth/logout', (req, res) => { req.session.destroy(error => { if (
 async function saveOAuthUser(provider, profile, req, res) {
   const user = await store('login', {provider,providerId:String(profile.id),email:profile.email || null,name:profile.name || null});
   req.session.user = { id: user.id, provider, providerId: profile.id, email: profile.email, name: profile.name };
-  res.redirect('/');
+  res.redirect(req.basePath || configuredPrefix || '/');
 }
 app.get('/auth/:provider', route(async (req, res) => {
   const provider = req.params.provider; const config = oauthConfig[provider];

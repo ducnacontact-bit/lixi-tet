@@ -1,7 +1,9 @@
 const $ = selector => document.querySelector(selector);
+const APP_BASE = window.location.pathname === '/lixi-tet' || window.location.pathname.startsWith('/lixi-tet/') ? '/lixi-tet' : '';
+const appPath = path => `${APP_BASE}${path}`;
 
 async function api(url, options) {
-  const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const response = await fetch(/^https?:\/\//.test(url) ? url : appPath(url), { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options });
   if (!response.headers.get('content-type')?.includes('application/json')) {
     throw Error(response.status === 404
       ? 'Thiếu API quản trị. Hãy khởi động lại máy chủ rồi tải lại trang.'

@@ -85,7 +85,7 @@ body { overflow-x:clip; }
 .envelope-grid .mini-envelope:nth-child(6) { --packet-light: #b83a46; --packet-dark: #722032; }
 .envelope-grid .mini-envelope::after {
   content: '';
-  background: url('/images/mui-seal.svg?v=3') center / 87% no-repeat, #921627;
+  background: url('images/mui-seal.svg?v=3') center / 87% no-repeat, #921627;
   border: 1px solid #ffe6a8;
   box-shadow: 0 3px 6px #56102040, inset 0 0 0 2px #eabe70;
 }
@@ -260,7 +260,7 @@ body { overflow-x:clip; }
 }
 
 /* Tranh Tết và chuyển động mở lộc */
-:root { --mai: url("/images/bo-background-li-xi-tet/02-envelope-background.png"); }
+:root { --mai: url("images/bo-background-li-xi-tet/02-envelope-background.png"); }
 #lixiPanel .panel-heading-row { display:grid; grid-template-columns:minmax(0,1fr); justify-content:center; justify-items:center; text-align:center; gap:10px; }
 #lixiPanel .panel-heading-row > div { width:100%; }
 #lixiPanel .eyebrow { margin-bottom:8px; font-size:11px; letter-spacing:.2em; }
@@ -307,7 +307,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 
 .fortune-layout {
   background: linear-gradient(90deg,#fff5dfeb,transparent 55%,#fff6e433),
-    url("/images/bo-background-li-xi-tet/03-fortune-background.png") center top / cover;
+    url("images/bo-background-li-xi-tet/03-fortune-background.png") center top / cover;
 }
 .fortune-card { background:#fffbefed; box-shadow:0 14px 32px #76361814; }
 .fortune-center { padding-top: 78px; }
@@ -365,7 +365,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 }
 .spring-scene::after {
   content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:url('/images/bo-background-li-xi-tet/01-hero-background.png') center top / 100% auto no-repeat;
+  background:url('images/bo-background-li-xi-tet/01-hero-background.png') center top / 100% auto no-repeat;
   mask-image:linear-gradient(black 24%, transparent 29%);
   -webkit-mask-image:linear-gradient(black 24%, transparent 29%);
 }
@@ -399,7 +399,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 .wish-tags span::before {
   content:''; position:absolute; top:28%; left:50%; transform:translate(-50%,-50%);
   width:5.6cqw; aspect-ratio:1; border-radius:50%; border:1px solid #ffdf90;
-  background:#841729 url('/images/mui-seal.svg?v=3') center/84% no-repeat;
+  background:#841729 url('images/mui-seal.svg?v=3') center/84% no-repeat;
   box-shadow:0 .45cqw .8cqw #4b061d44;
 }
 .wish-tags span::after {
@@ -724,7 +724,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 .reward-result .modal-flower {
   width:44px; height:44px; margin:0 auto 14px; border-radius:50%;
-  background:#802637 url('/images/mui-seal.svg?v=3') center/78% no-repeat;
+  background:#802637 url('images/mui-seal.svg?v=3') center/78% no-repeat;
   font-size:0;
 }
 .reward-result .modal-close { width:42px; height:42px; top:10px; right:10px; font-size:22px; }
