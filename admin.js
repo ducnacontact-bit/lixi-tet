@@ -33,7 +33,6 @@ function dateTime(value) {
 
 let catalog = {};
 let page = 0;
-let canClearDraws = false;
 let canEdit = false;
 const pageSize = 20;
 const editFields = {
@@ -84,7 +83,6 @@ function labelRows(selector) {
 }
 
 function renderDraws() {
-  $('#deleteAllDraws').disabled = !canClearDraws || !catalog.draws.length;
   const query = $('#searchDraws').value.trim().toLowerCase();
   const matches = catalog.draws.filter(d => [d.name,d.email,d.ip_address,d.item_title,d.item_value,d.provider].join(' ').toLowerCase().includes(query));
   const total = Math.max(1, Math.ceil(matches.length / pageSize));
@@ -130,12 +128,7 @@ async function boot() {
   if (!me.authenticated) return;
   $('#loginView').hidden = true;
   canEdit = me.adminApiVersion >= 2;
-  canClearDraws = me.adminApiVersion >= 3;
-  if (!canClearDraws) $('#deleteAllDraws').title = 'Khởi động lại máy chủ để bật mở lượt lì xì lại';
-  if (canEdit && !canClearDraws) {
-    $('#serverNotice').textContent = 'Để bật mở lượt lì xì lại, khởi động lại máy chủ bằng npm run dev rồi tải lại trang.';
-  }
-  $('#serverNotice').hidden = canClearDraws;
+  $('#serverNotice').hidden = true;
   document.querySelectorAll('[data-edit], .delete-draw').forEach(button => button.disabled = !canEdit);
 
   $('#dashboardView').hidden = false;
@@ -199,34 +192,6 @@ form.onsubmit = async event => {
 };
 
 $('#searchDraws').oninput = () => { page = 0; renderDraws(); };
-$('#deleteAllDraws').onclick = async event => {
-  const button = event.currentTarget;
-  if (saving || !canClearDraws || !catalog.draws.length) return;
-  const count = catalog.draws.filter(draw => draw.type === 'lixi').length;
-  if (!count) { toast('Hiện không có lượt lì xì nào cần mở lại'); return; }
-  const latestId = catalog.draws[0].id;
-  const answer = prompt(`Mở lại ${count} lượt nhận lì xì để người chơi có thể rút thêm một lần?\nLịch sử Dấu ấn và lượt gieo quẻ vẫn được giữ nguyên. Lượng quà đã phát không hoàn lại vào kho.\nNhập MỞ LƯỢT để xác nhận.`);
-  if (answer?.trim().normalize().toUpperCase() !== 'MỞ LƯỢT') return;
-  saving = button.disabled = true;
-  let cleared = false;
-  try {
-    await api('/api/admin/draws', {
-      method: 'DELETE', body: JSON.stringify({ count: catalog.draws.length, latestId, confirmation: 'MỞ LƯỢT' })
-    });
-    cleared = true;
-    catalog.draws = catalog.draws.filter(draw => draw.type !== 'lixi');
-    page = 0;
-    $('#searchDraws').value = '';
-    renderDraws();
-    await loadDashboard();
-    toast(`Đã mở lại ${count} lượt lì xì`);
-  } catch (error) {
-    toast(cleared ? 'Đã xóa nhật ký. Tải lại trang để cập nhật thống kê.' : error.message);
-  } finally {
-    saving = false;
-    button.disabled = !catalog.draws.length;
-  }
-};
 $('#prevPage').onclick = () => { page--; renderDraws(); };
 $('#nextPage').onclick = () => { page++; renderDraws(); };
 $('#dashboardView').onclick = async event => {

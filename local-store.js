@@ -37,7 +37,7 @@ export default function local(op, p = {}) {
     case 'clear': {
       const current = db.get('SELECT COUNT(*) count,MAX(id) latestId FROM draws');
       if (current.count !== p.count || current.latestId !== p.latestId) return false;
-      db.run("DELETE FROM draws WHERE type='lixi'");
+      db.run("UPDATE draws SET unlocked=1 WHERE type='lixi' AND unlocked=0");
       return true;
     }
     case 'delete':

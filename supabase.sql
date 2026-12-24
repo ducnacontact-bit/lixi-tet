@@ -22,8 +22,8 @@ create table lixi.draws (
  ip_address text, device_id text, blessing text, envelope_tag text, created_at timestamp default timezone('utc',now())
 );
 alter table lixi.draws add column if not exists unlocked boolean not null default false;
-create unique index one_reward_user on lixi.draws(user_id) where type='lixi';
-create unique index one_reward_device on lixi.draws(device_id) where type='lixi';
+create index one_reward_user on lixi.draws(user_id) where type='lixi' and unlocked=false;
+create index one_reward_device on lixi.draws(device_id) where type='lixi' and unlocked=false;
 create index fortune_ip on lixi.draws(ip_address,created_at) where type='fortune';
 create table lixi.sessions (sid text primary key, data jsonb not null, expires timestamptz not null);
 create index session_expiry on lixi.sessions(expires);
