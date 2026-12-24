@@ -105,9 +105,11 @@ app.get('/auth/:provider', route(async (req, res) => {
   if (!config) return res.status(404).send('OAuth provider khÄ‚Â´ng hĂ¡Â»Â£p lĂ¡Â»â€¡.');
   if (!process.env.VERCEL && process.env.DEV_MOCK_OAUTH === 'true' && callbackUrls[provider].includes('localhost')) return saveOAuthUser(provider, { id: `mock-${provider}-1`, email: `demo@${provider}.local`, name: `Demo ${provider}` }, req, res);
   if (!config.client || !config.secret) return res.status(503).send('ChĂ†Â°a cĂ¡ÂºÂ¥u hÄ‚Â¬nh OAuth provider.');
-  const state = Math.random().toString(36).slice(2); req.session.oauthState = state;
+  const state = randomUUID();
+  req.session.oauthState = state;
   const callback = callbackUrls[provider];
   const params = new URLSearchParams({ client_id: config.client, redirect_uri: callback, response_type: 'code', scope: config.scope, state });
+  await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
   res.redirect(`${config.authorize}?${params}`);
 }));
 app.get('/auth/callback/:provider', async (req, res) => {
