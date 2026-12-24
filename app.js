@@ -937,6 +937,7 @@ function outsidePayout(event) {
 }
 payoutDialog.addEventListener('pointerdown', event => { payoutBackdropPress = outsidePayout(event); });
 payoutDialog.addEventListener('click', event => {
+  if (event.target.closest('[data-close-payout]')) payoutDialog.close();
   if (payoutBackdropPress && outsidePayout(event)) payoutDialog.close();
   payoutBackdropPress = false;
 });
@@ -955,12 +956,13 @@ async function showPayouts({onlyIfOpen = false} = {}) {
     if (!dialog.open || version !== payoutViewVersion) return;
     const current = rewardShare?.draw_id || activeReward?.draw_id;
     const rows = current ? allRows.filter(row => Number(row.id) === Number(current)) : allRows.slice(0,1);
+    dialog.classList.toggle('is-submitted', rows.length === 1 && Boolean(rows[0].status));
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
       <header class="payout-summary"><div><span class="payout-caption">LÌ XÌ DÀNH RIÊNG CHO BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong><span class="payout-summary-note">Một chút lộc xuân, gửi ngàn điều lành.</span></header>
-      ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đã nhận thông tin của bạn'}</p>
-        ${row.status === 'pending' ? '<p class="payout-waiting">Đức sẽ chuyển lì xì sớm thôi, bạn chờ một chút xíu để lộc về nhé.</p>' : ''}
-        <p>${escapeHTML(row.bank)} · ${escapeHTML(row.account)}<br>${escapeHTML(row.holder)}</p>
-        ${row.reference ? `<small>Mã giao dịch: ${escapeHTML(row.reference)}</small>` : '<small>Thông tin đã được gửi. Nếu cần sửa, hãy liên hệ Đức trước khi chuyển khoản.</small>'}` :
+      ${row.status ? `<div class="payout-confirmed"><span aria-hidden="true">✓</span><div><strong>${row.status === 'paid' ? 'Đã chuyển lì xì' : 'Đã nhận thông tin của bạn'}</strong><p>${row.status === 'paid' ? 'Lộc đã về, chúc bạn một năm an vui!' : 'Bạn chờ một chút xíu, Đức sẽ gửi lộc sớm nhé.'}</p></div></div>
+        <dl class="payout-bank-receipt"><div><dt>Ngân hàng</dt><dd>${escapeHTML(row.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${escapeHTML(row.account)}</dd></div><div><dt>Chủ tài khoản</dt><dd>${escapeHTML(row.holder)}</dd></div>${row.reference ? `<div><dt>Mã giao dịch</dt><dd>${escapeHTML(row.reference)}</dd></div>` : ''}</dl>
+        ${row.status === 'pending' ? '<small class="payout-edit-note">Cần sửa thông tin? Liên hệ Đức trước khi chuyển khoản nhé.</small>' : ''}
+        <button type="button" class="payout-done" data-close-payout>Đã hiểu</button>` :
       `<form class="payout-form" data-id="${Number(row.id)}">
         <div class="payout-form-title"><span>Thông tin nhận lì xì</span><small>Chuyển khoản ngân hàng</small></div>
         <label class="payout-bank"><span><i>01</i> Ngân hàng</span><input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
