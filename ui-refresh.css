@@ -904,3 +904,11 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   .hero-actions > a span { width:22px; height:22px; font-size:14px; }
 }
 @media(prefers-reduced-motion:reduce) { .hero-actions > a { transition:none; } .hero-actions > a:hover { transform:none; } }
+.hero-actions > a { min-height:54px; border-radius:5px; padding:12px 22px; gap:22px; }
+.hero-actions > .primary-button { background:#812438; border-color:#812438; box-shadow:0 5px 12px #781c2518; }
+.hero-actions > .text-link { background:transparent; border-color:transparent; border-bottom:1px solid #b58b5a88; border-radius:0; box-shadow:none; }
+.hero-actions > a .hero-action-arrow { display:block; position:relative; width:21px; height:12px; border-radius:0; background:none; color:inherit; }
+.hero-actions .hero-action-arrow::before { content:''; position:absolute; top:5px; left:0; width:20px; border-top:1.5px solid currentColor; }
+.hero-actions .hero-action-arrow::after { content:''; position:absolute; top:2px; right:0; width:7px; height:7px; border-top:1.5px solid currentColor; border-right:1.5px solid currentColor; transform:rotate(45deg); }
+.hero-actions > .primary-button .hero-action-arrow { color:#f1d7a3; }
+@media(max-width:600px) { .hero-actions > a { padding:11px 10px; gap:10px; font-size:12px; min-height:49px; } .hero-actions > a .hero-action-arrow { width:17px; flex:none; } .hero-actions .hero-action-arrow::before { width:16px; } }

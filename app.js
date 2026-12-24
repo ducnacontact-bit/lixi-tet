@@ -522,21 +522,21 @@ function celebrateReward() {
   layer.className = 'reward-fireworks';
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
-  for (let burst = 0; burst < 6; burst++) {
+  for (let burst = 0; burst < 14; burst++) {
     for (let index = 0; index < 28; index++) {
       const spark = document.createElement('i');
       const angle = index / 28 * Math.PI * 2;
       const radius = Math.min(innerWidth * .32, 230) * (index % 2 ? 1 : .7);
-      spark.style.left = `${[20, 80, 50, 15, 85, 50][burst]}%`;
-      spark.style.top = `${[28, 28, 18, 60, 60, 38][burst]}%`;
+      spark.style.left = `${[20, 80, 50, 15, 85, 50][burst % 6]}%`;
+      spark.style.top = `${[28, 28, 18, 60, 60, 38][burst % 6]}%`;
       spark.style.setProperty('--spark-x', `${Math.cos(angle) * radius}px`);
       spark.style.setProperty('--spark-y', `${Math.sin(angle) * radius}px`);
       spark.style.setProperty('--spark-angle', `${angle}rad`);
-      spark.style.setProperty('--spark-delay', `${burst * 320}ms`);
+      spark.style.setProperty('--spark-delay', `${burst * 450}ms`);
       layer.append(spark);
     }
   }
-  setTimeout(() => layer.remove(), 4000);
+  setTimeout(() => layer.remove(), 8000);
 }
 
 function setupCanvas() {
