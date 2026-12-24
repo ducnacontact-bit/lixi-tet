@@ -1,0 +1,209 @@
+import 'dotenv/config';
+import express from 'express';
+import session from 'express-session';
+import dns from 'dns';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { randomUUID } from 'crypto';
+import {enabled, rpc, checkConfig, SupabaseStore} from './supabase.js';
+
+if (process.env.VERCEL && !enabled) throw Error('Set DB_DRIVER=supabase on Vercel');
+if (enabled) {
+  checkConfig();
+  if (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'tet2026')
+    throw Error('Set SESSION_SECRET and a private ADMIN_PASSWORD before switching to Supabase');
+}
+const store = enabled ? rpc : (await import('./local-store.js')).default;
+const route = handler => (req,res,next) => Promise.resolve(handler(req,res)).catch(next);
+
+// Prefer IPv4 on local Windows/WARP setups where IPv6 can make fetch fail.
+dns.setDefaultResultOrder('ipv4first');
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const app = express();
+const port = process.env.PORT || 5500;
+const adminUser = process.env.ADMIN_USER || 'admin';
+const adminPassword = process.env.ADMIN_PASSWORD || 'tet2026';
+const callbackUrls = {
+  google: process.env.GOOGLE_CALLBACK_URL || `http://localhost:${port}/auth/callback/google`,
+  facebook: process.env.FACEBOOK_CALLBACK_URL || `http://localhost:${port}/auth/callback/facebook`
+};
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+if (process.env.VERCEL) app.set('trust proxy', 1);
+app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
+// Never serve database files, server sources or local profiles.
+for (const file of ['index.html','app.js','styles.css','ui-refresh.css','admin.html','admin.js','admin.css']) {
+  app.get(file === 'index.html' ? ['/', '/index.html'] : '/' + file, (req,res) => {
+    res.setHeader('Cache-Control','no-store');
+    res.sendFile(path.join(__dirname,file));
+  });
+}
+app.use('/public', express.static(path.join(__dirname,'public')));
+app.use('/video', express.static(path.join(__dirname,'public','video')));
+app.use('/audio', express.static(path.join(__dirname, 'public', 'audio')));
+app.use('/images', express.static(path.join(__dirname, 'public', 'images')));
+
+const getIp = (req) => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace('::ffff:', '');
+const getCookie = (req, name) => (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1);
+const getDeviceId = (req, res) => { let deviceId = getCookie(req, 'lixi_device_id'); if (!deviceId || !/^[0-9a-f-]{36}$/i.test(deviceId)) { deviceId = randomUUID(); res.cookieValue = deviceId; res.setHeader('Set-Cookie', `lixi_device_id=${deviceId}; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`); } return deviceId; };
+const requireUser = (req, res, next) => req.session.user ? next() : res.status(401).json({ message: 'Vui lÄ‚Â²ng Ă„â€˜Ă„Æ’ng nhĂ¡ÂºÂ­p bĂ¡ÂºÂ±ng Google hoĂ¡ÂºÂ·c Facebook trĂ†Â°Ă¡Â»â€ºc.' });
+const oauthConfig = {
+  google: { client: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET, authorize: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', scope: 'openid email profile' },
+  // `email` is currently rejected by this Facebook app. Request the basic
+  // profile so OAuth can complete; email remains optional in the local user.
+  facebook: { client: process.env.FACEBOOK_APP_ID, secret: process.env.FACEBOOK_APP_SECRET, authorize: 'https://www.facebook.com/v19.0/dialog/oauth', token: 'https://graph.facebook.com/v19.0/oauth/access_token', scope: 'public_profile' }
+};
+
+const requireAdmin = (req, res, next) => req.session.admin ? next() : res.status(401).json({ message: 'BĂ¡ÂºÂ¡n chĂ†Â°a Ă„â€˜Ă„Æ’ng nhĂ¡ÂºÂ­p admin.' });
+
+for (const op of ['rewards','fortunes','history']) {
+  app.get('/api/' + op, route(async (req,res) => res.json(await store(op))));
+}
+// Only public reward details belong in a Facebook preview.
+const shareOrigin = process.env.SHARE_ORIGIN ? new URL(process.env.SHARE_ORIGIN).origin : '';
+app.get('/share/reward/:id', route(async (req, res) => {
+  if (!/^(sample|[0-9]{1,9})$/.test(req.params.id)) return res.redirect('/');
+  const item = req.params.id === 'sample'
+    ? { title: 'Lộc đầu xuân · Bản thử', amount: 50000, message: 'Chúc bạn năm mới bình an, vạn sự như ý!' }
+    : await store('preview',{id:Number(req.params.id)});
+  if (!item) return res.redirect('/');
+  const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const title = escape(item.title + ' · ' + item.amount.toLocaleString('vi-VN') + 'đ');
+  const message = escape(item.message);
+  const origin = escape(shareOrigin || req.protocol + '://' + req.get('host'));
+  res.type('html').send(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>${title} · Lộc Đầu Xuân</title>
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="${origin}${escape(req.path)}">
+    <meta property="og:image" content="${origin}/images/bo-background-li-xi-tet/02-envelope-background.png">
+    <meta property="og:title" content="${title} · Lộc Đầu Xuân">
+    <meta property="og:description" content="${message}">
+    <link rel="stylesheet" href="/ui-refresh.css?v=2027-32"></head>
+    <body class="shared-gift"><main><p>ĐINH MÙI 2027</p><h1>${title}</h1>
+    <p>${message}</p><a href="/">Hái lộc đầu xuân →</a></main></body></html>`);
+}));
+app.get('/api/auth/me', (req, res) => {
+  if (req.session.user) getDeviceId(req, res);
+  res.json({ authenticated: Boolean(req.session.user), user: req.session.user || null, shareOrigin });
+});
+app.post('/api/auth/logout', (req, res) => { req.session.destroy(error => { if (error) return res.status(500).json({ message: 'KhÄ‚Â´ng thĂ¡Â»Æ’ Ă„â€˜Ă„Æ’ng xuĂ¡ÂºÂ¥t lÄ‚Âºc nÄ‚Â y.' }); res.clearCookie('connect.sid', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' }); res.json({ ok: true }); }); });
+
+async function saveOAuthUser(provider, profile, req, res) {
+  const user = await store('login', {provider,providerId:String(profile.id),email:profile.email || null,name:profile.name || null});
+  req.session.user = { id: user.id, provider, providerId: profile.id, email: profile.email, name: profile.name };
+  res.redirect('/');
+}
+app.get('/auth/:provider', route(async (req, res) => {
+  const provider = req.params.provider; const config = oauthConfig[provider];
+  if (!config) return res.status(404).send('OAuth provider khÄ‚Â´ng hĂ¡Â»Â£p lĂ¡Â»â€¡.');
+  if (!process.env.VERCEL && process.env.DEV_MOCK_OAUTH === 'true' && callbackUrls[provider].includes('localhost')) return saveOAuthUser(provider, { id: `mock-${provider}-1`, email: `demo@${provider}.local`, name: `Demo ${provider}` }, req, res);
+  if (!config.client || !config.secret) return res.status(503).send('ChĂ†Â°a cĂ¡ÂºÂ¥u hÄ‚Â¬nh OAuth provider.');
+  const state = Math.random().toString(36).slice(2); req.session.oauthState = state;
+  const callback = callbackUrls[provider];
+  const params = new URLSearchParams({ client_id: config.client, redirect_uri: callback, response_type: 'code', scope: config.scope, state });
+  res.redirect(`${config.authorize}?${params}`);
+}));
+app.get('/auth/callback/:provider', async (req, res) => {
+  try { const provider = req.params.provider; const config = oauthConfig[provider]; if (!config || !req.query.code || req.query.state !== req.session.oauthState) return res.status(400).send('OAuth state/code khÄ‚Â´ng hĂ¡Â»Â£p lĂ¡Â»â€¡.');
+    const callback = callbackUrls[provider]; const tokenParams = new URLSearchParams({ client_id:config.client, client_secret:config.secret, code:req.query.code, redirect_uri:callback, grant_type:'authorization_code' }); const tokenResponse = provider === 'facebook' ? await fetch(`${config.token}?${tokenParams}`) : await fetch(config.token, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:tokenParams }); const token = await tokenResponse.json(); if (!token.access_token) { const detail = token.error?.message || token.error_description || 'Facebook khĂ´ng tráº£ vá» access token.'; return res.status(401).send(`OAuth Facebook lá»—i: ${detail}`); }
+    req.session.oauthState = null; const profileUrl = provider === 'google' ? `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${token.access_token}` : `https://graph.facebook.com/me?fields=id,name,email&access_token=${token.access_token}`; const profileResponse = await fetch(profileUrl); const profile = await profileResponse.json(); if (!profileResponse.ok || !(profile.sub || profile.id)) return res.status(401).send('KhÄ‚Â´ng lĂ¡ÂºÂ¥y Ă„â€˜Ă†Â°Ă¡Â»Â£c thÄ‚Â´ng tin tÄ‚Â i khoĂ¡ÂºÂ£n OAuth.'); await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve())); await saveOAuthUser(provider, { id: profile.sub || profile.id, email: profile.email, name: profile.name }, req, res);
+  } catch (error) { res.status(500).send(`OAuth lĂ¡Â»â€”i: ${error.message}`); }
+});
+
+app.post('/api/draw/reward', requireUser, route(async (req, res) => {
+  const blessing = String(req.body.blessing || '').replace(/[<>]/g, '').trim().slice(0, 180); const envelopeTag = ['LOC','AN','PHUC','DUC'].includes(String(req.body.envelope_tag || '').toUpperCase()) ? String(req.body.envelope_tag).toUpperCase() : null; if (blessing.length < 4) return res.status(400).json({ message: 'Vui lÄ‚Â²ng chĂ¡Â»Ân hoĂ¡ÂºÂ·c viĂ¡ÂºÂ¿t lĂ¡Â»Âi chÄ‚Âºc cho chĂ¡Â»Â§ nhÄ‚Â  trĂ†Â°Ă¡Â»â€ºc khi nhĂ¡ÂºÂ­n lÄ‚Â¬ xÄ‚Â¬.' });
+  // Shared networks are common. IP is recorded for the admin log only.
+  const ip = getIp(req);
+  const deviceId = getDeviceId(req, res);
+  if (getCookie(req, 'lixi_device_id') !== deviceId) {
+    return res.status(400).json({ message: 'Vui lòng bật cookie và tải lại trang trước khi nhận lì xì.' });
+  }
+  const reward = await store('reward',{user:req.session.user.id,ip,device:deviceId,blessing,tag:envelopeTag});
+  if (reward.error === 'duplicate') return res.status(409).json({message:'Tài khoản hoặc thiết bị này đã nhận lì xì rồi.'});
+  if (reward.error === 'empty') return res.status(409).json({message:'Kho lì xì đã hết.'});
+  res.json({...reward,code:randomUUID().slice(0,6).toUpperCase()});
+}));
+app.post('/api/draw/fortune', requireUser, route(async (req,res) => {
+  const id = Number(req.body.id);
+  if (!Number.isSafeInteger(id)) return res.status(400).json({message:'Mã quẻ không hợp lệ.'});
+  const fortune = await store('fortune',{user:req.session.user.id,device:getDeviceId(req,res),ip:getIp(req),id});
+  if (fortune.error === 'limit') return res.status(429).json({message:'Đã đạt 15 lượt gieo quẻ trong một giờ.'});
+  if (fortune.error === 'missing') return res.status(404).json({message:'Không tìm thấy quẻ.'});
+  res.json(fortune);
+}));
+
+app.post('/api/admin/login', (req, res) => {
+  if (req.body.username === adminUser && req.body.password === adminPassword) { req.session.admin = true; return res.json({ ok: true }); }
+  res.status(401).json({ message: 'Sai tÄ‚Â i khoĂ¡ÂºÂ£n hoĂ¡ÂºÂ·c mĂ¡ÂºÂ­t khĂ¡ÂºÂ©u.' });
+});
+app.post('/api/admin/logout', (req, res) => req.session.destroy(() => res.json({ ok: true })));
+app.get('/api/admin/me', (req, res) => res.json({ adminApiVersion: 3, authenticated: Boolean(req.session.admin), username: req.session.admin ? adminUser : null }));
+for (const op of ['stats','draws','rewards','fortunes']) {
+  app.get('/api/admin/' + op, requireAdmin, route(async (req,res) => res.json(await store(op,{all:true}))));
+}
+app.delete('/api/admin/draws', requireAdmin, route(async (req, res) => {
+  const { count, latestId, confirmation } = req.body || {};
+  if (confirmation !== 'XÓA' || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(latestId)) {
+    return res.status(400).json({ message: 'Thiếu xác nhận xóa toàn bộ nhật ký.' });
+  }
+  if (!await store('clear',{count,latestId})) {
+    return res.status(409).json({message:'Nhật ký đã thay đổi. Hãy tải lại trang.'});
+  }
+  res.json({deleted:count});
+}));
+
+app.delete('/api/admin/draws/:id', requireAdmin, route(async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || !await store('delete',{id}))
+    return res.status(404).json({message:'Lượt này không còn trong nhật ký.'});
+  res.json({ok:true});
+}));
+
+function saveItem(table, fields) {
+  return route(async (req,res) => {
+    const data = req.body || {};
+    const values = fields.map(field => {
+      const value = data[field];
+      if (field === 'active') return typeof value === 'boolean' ? Number(value) : null;
+      if (field === 'amount' || field === 'stock') {
+        return Number.isSafeInteger(value) && value >= 0 ? value : null;
+      }
+      return typeof value === 'string' && value.trim() ? value.trim() : null;
+    });
+    if (values.includes(null)) return res.status(400).json({ message: 'Điền đủ thông tin và nhập số nguyên không âm.' });
+    const item = Object.fromEntries(fields.map((field,i)=>[field,values[i]]));
+    if (req.method === 'PATCH') {
+      item.id = Number(req.params.id);
+      if (!Number.isSafeInteger(item.id) || item.id < 1) return res.status(400).json({message:'Mã không hợp lệ.'});
+    }
+    const saved = await store(table === 'rewards' ? 'saveReward' : 'saveFortune',item);
+    if (!saved) return res.status(404).json({message:'Không tìm thấy mục cần sửa.'});
+    res.status(item.id ? 200 : 201).json({ok:true});
+  });
+}
+
+for (const [table, fields] of [
+  ['rewards', ['amount', 'title', 'message', 'stock', 'active']],
+  ['fortunes', ['category', 'icon', 'title', 'text', 'active']]
+]) {
+  const save = saveItem(table, fields);
+  app.post('/api/admin/' + table, requireAdmin, save);
+  app.patch('/api/admin/' + table + '/:id', requireAdmin, save);
+}
+app.get('/api/admin/export.csv', requireAdmin, route(async (req,res) => { const rows = await store('draws'); const csv = ['id,type,item_title,item_value,provider,email,name,ip_address,created_at', ...rows.map(row => [row.id,row.type,row.item_title,row.item_value,row.provider,row.email,row.name,row.ip_address,row.created_at].map(value => `"${String(value ?? '').replaceAll('"','""')}"`).join(','))].join('\n'); res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="lixi-draws.csv"'); res.send('\ufeff' + csv); }));
+
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
+app.use((error,req,res,next) => {
+  if (res.headersSent) return next(error);
+  console.error('Request failed', error.code || error.name);
+  res.status(500).json({message:'Không thể xử lý yêu cầu. Vui lòng thử lại.'});
+});
+export default app;
+if (!process.env.VERCEL && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  app.listen(port, () => console.log('Lộc Đầu Xuân · http://localhost:' + port));
+}

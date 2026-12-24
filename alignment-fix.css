@@ -1,0 +1,2 @@
+.mini-envelope b{width:82px!important;height:82px!important;display:flex!important;align-items:center;justify-content:center;font:600 31px/1 'Be Vietnam Pro',sans-serif!important;white-space:nowrap;transform:translate(-50%,-50%)!important;letter-spacing:-.02em}
+@media(max-width:390px){.mini-envelope b{width:68px!important;height:68px!important;font-size:25px!important}}

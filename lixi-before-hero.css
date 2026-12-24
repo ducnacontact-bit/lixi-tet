@@ -1,0 +1,3 @@
+/* Keep navbar first, then show lucky-envelope selection before the hero copy. */
+main{display:flex!important;flex-direction:column!important}#play{display:contents!important}#lixiPanel{order:1!important;display:block!important}main>.hero{order:2!important}#fortunePanel{order:3!important;display:block!important}main>#history{order:4!important}.tabs{display:none!important}.hero-copy{order:1!important}.hero-card{order:2!important}
+@media(max-width:480px){main>#play{order:1!important}main>.hero{order:2!important}}

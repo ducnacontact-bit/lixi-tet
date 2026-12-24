@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7f1d2d" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+    <meta name="description" content="Lì Xì Tết, một nghi thức mở lộc đầu xuân cho những lời chúc thật lòng." />
+    <title>Lộc Đầu Xuân · Tết Đinh Mùi 2027</title>
+    <link rel="stylesheet" href="styles.css?v=2027-1" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&amp;display=swap" />
+    <link rel="stylesheet" href="ui-refresh.css?v=2027-39" />
+  </head>
+  <body>
+    <div class="site-grain" aria-hidden="true"></div>
+    <canvas id="festiveCanvas" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Lộc Đầu Xuân, về đầu trang">
+        <img class="brand-mark" src="/images/dinh-mui-2027.svg" alt="" width="48" height="56" />
+        <span class="brand-copy"><strong>Lộc Đầu Xuân</strong><small>Lì Xì Tết</small></span>
+      </a>
+      <nav class="main-nav" id="mainNav" aria-label="Điều hướng chính">
+        <a href="#play">Mở lộc</a>
+        <a href="#fortunePanel">Gieo quẻ</a>
+        <a href="#history">Dấu ấn</a>
+      </nav>
+      <div class="top-actions">
+        <div id="accountStatus" class="account-status"></div>
+        <button class="icon-button" id="soundToggle" type="button" aria-label="Bật âm thanh" aria-pressed="false" title="Bật nhạc">♪</button>
+        <button class="mobile-menu" type="button" aria-label="Mở menu" aria-controls="mainNav" aria-expanded="false">☰</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero section-shell" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="season-pill"><span class="pill-dot"></span> Xuân Đinh Mùi · 2027</div>
+          <p class="eyebrow">MỘT LỜI CHÚC · MỘT ĐIỀU LÀNH · MỘT NĂM MỚI</p>
+          <h1 id="heroTitle">Gieo <em>lành</em><br />đón <em>lộc</em>.</h1>
+          <p class="hero-lead">Một phong bao nhỏ, một lời chúc thật lòng. Chọn điều bạn muốn mang theo trong những ngày đầu năm.</p>
+          <div class="hero-actions">
+            <a class="primary-button" href="#play">Bắt đầu mở lộc <span>↗</span></a>
+            <a class="text-link" href="#fortunePanel">Gieo một quẻ <span>→</span></a>
+          </div>
+          <div class="hero-proof">
+            <div class="avatar-stack" aria-hidden="true"><span>L</span><span>A</span><span>P</span></div>
+            <p><strong>Những điều lành đang được gửi đi</strong><br /><span>Riêng tư · Ấm áp · Đậm chất Việt</span></p>
+          </div>
+        </div>
+
+        <aside class="spring-scene" aria-label="Hái lộc xuân Đinh Mùi">
+          <div class="wish-tags" id="heroEnvelopeGrid" role="group" aria-label="Chọn điều lành">
+            <button type="button" data-envelope="LOC" data-wish="Lộc đến đầy nhà"><span>Lộc</span></button>
+            <button type="button" data-envelope="AN" data-wish="An vui suốt năm"><span>An</span></button>
+            <button type="button" data-envelope="PHUC" data-wish="Phúc đầy mái ấm"><span>Phúc</span></button>
+            <button type="button" data-envelope="DUC" data-wish="Gieo đức, gặp lành"><span>Đức</span></button>
+          </div>
+          <div class="spring-inscription">
+            <p class="spring-wish">Hái <em>lộc</em> đầu xuân</p>
+            <div class="spring-flourish" aria-hidden="true">✦</div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="intro-strip" aria-label="Thông tin trải nghiệm">
+        <div><span class="strip-number">01</span><p><strong>Chọn phong bao</strong><small>Theo trực giác đầu năm</small></p></div>
+        <div><span class="strip-number">02</span><p><strong>Gửi lời chúc</strong><small>Trao đi trước khi nhận lộc</small></p></div>
+        <div><span class="strip-number">03</span><p><strong>Mở vận may</strong><small>Lưu lại dấu ấn của bạn</small></p></div>
+      </section>
+
+      <section id="play" class="play-section section-shell" aria-labelledby="playTitle">
+        <div class="section-heading">
+          <div><p class="eyebrow">NGHI THỨC ĐẦU NĂM</p><h2 id="playTitle">Mở lộc theo cách<br /><em>của riêng bạn.</em></h2></div>
+          <p class="section-note">Không có lựa chọn đúng hay sai.<br />Chỉ có điều khiến lòng bạn mỉm cười.</p>
+        </div>
+        <div class="mode-tabs" role="tablist" aria-label="Chọn trải nghiệm">
+          <button class="mode-tab active" id="lixiTab" data-tab="lixi" role="tab" aria-selected="true" aria-controls="lixiPanel" type="button"><span class="tab-icon">✉</span><span><b>Rút lì xì</b><small>Nhận một điều lành</small></span><i>01</i></button>
+          <button class="mode-tab" id="fortuneTab" data-tab="fortune" role="tab" aria-selected="false" aria-controls="fortunePanel" type="button"><span class="tab-icon">✿</span><span><b>Gieo quẻ</b><small>Nghe một lời nhắn</small></span><i>02</i></button>
+        </div>
+
+        <div id="lixiPanel" class="tab-panel active" role="tabpanel" aria-labelledby="lixiTab">
+          <div class="panel-heading-row"><div><p class="eyebrow">✦ &nbsp; ĐINH MÙI 2027 &nbsp; ✦</p><h3>Chọn một bao lì xì</h3></div><span class="selection-status" id="selectionStatus" aria-live="polite">Chọn bao bạn thích để gửi lời chúc và nhận lộc.</span></div>
+          <dialog id="blessingGate" class="blessing-gate" aria-labelledby="wishTitle">
+            <form id="wishForm">
+            <button type="button" class="modal-close" aria-label="Đóng">×</button>
+            <div class="gate-intro"><p class="eyebrow" id="wishPacket"></p><h4 id="wishTitle">Gửi lời chúc đến Đức</h4><p>Chọn một câu có sẵn hoặc viết lời chúc của bạn.</p></div>
+            <div class="blessing-options"><button type="button" data-blessing="Chúc Đức năm mới bình an, vạn sự hanh thông.">Bình an hanh thông</button><button type="button" data-blessing="Chúc Đức phát tài phát lộc, gia đạo luôn ấm êm.">Phát tài phát lộc</button><button type="button" data-blessing="Chúc Đức sức khỏe dồi dào, niềm vui đầy nhà.">Sức khỏe đầy nhà</button></div>
+            <label class="blessing-input"><span class="sr-only">Lời chúc riêng</span><textarea id="blessingInput" maxlength="180" rows="3" placeholder="Chúc Đức năm mới…" aria-describedby="blessingStatus"></textarea><span id="blessingCount">0/180</span></label>
+            <p class="blessing-status" id="blessingStatus" role="status"></p>
+            <button class="primary-button" type="submit">Gửi lời chúc &amp; mở lì xì</button>
+            </form>
+          </dialog>
+          <div class="envelope-grid" id="envelopeGrid" aria-label="Chọn phong bao lì xì"></div>
+        </div>
+
+        <div id="fortunePanel" class="tab-panel" role="tabpanel" aria-labelledby="fortuneTab" hidden>
+          <div class="fortune-layout">
+            <div class="fortune-intro"><p class="eyebrow">ỐNG XĂM ĐẦU XUÂN</p><h3>Hỏi trời một điều,<br /><em>nghe lòng một quẻ.</em></h3><p>Gieo một quẻ vui để nhận lời nhắn dành riêng cho hành trình năm mới của bạn.</p><div class="fortune-tags"><span>✦ Tài lộc</span><span>✦ Bình an</span><span>✦ Hỷ sự</span></div></div>
+            <div class="fortune-center"><div class="fortune-aura"></div><div class="fortune-tube" aria-hidden="true">
+                <img src="/public/video/fortune-0.png" alt="" width="510" height="510" />
+                <img src="/public/video/fortune-1.png" alt="" width="510" height="510" />
+                <img src="/public/video/fortune-2.png" alt="" width="510" height="510" />
+                <img src="/public/video/fortune-3.png" alt="" width="510" height="510" />
+                <img src="/public/video/fortune-4.png" alt="" width="510" height="510" />
+                <img src="/public/video/fortune-5.png" alt="" width="510" height="510" />
+              </div><button id="drawFortune" class="primary-button" type="button">Gieo quẻ <span>✦</span></button><p id="fortuneHint">Tĩnh tâm một chút rồi bấm bắt đầu</p></div>
+            <div class="fortune-card"><span class="fortune-card-mark">✿</span><p>Lời nhắn hôm nay</p><strong>“An nhiên tự tại,<br />vạn sự như ý.”</strong><small>Mỗi quẻ là một góc nhìn mới.</small></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="history" class="history-section" aria-labelledby="historyTitle">
+        <div class="section-shell">
+          <div class="section-heading history-heading"><div><p class="eyebrow">DẤU ẤN ĐẦU XUÂN</p><h2 id="historyTitle">Lộc đã ghé qua.</h2></div><button id="clearHistory" type="button"><span aria-hidden="true">↻</span>Làm mới</button></div>
+          <div class="history-carousel">
+            <div class="history-viewport"><div id="historyList" class="history-list"></div></div>
+            <div class="history-controls">
+              <button class="history-arrow" id="historyPrev" type="button" aria-label="Dấu ấn trước"></button>
+              <div id="historyDots" class="history-dots" aria-label="Chọn dấu ấn"></div>
+              <button class="history-arrow" id="historyNext" type="button" aria-label="Dấu ấn tiếp theo"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="section-shell footer-inner">
+        <a class="brand footer-brand" href="#top">
+          <img class="brand-mark" src="/images/dinh-mui-2027.svg" alt="" width="48" height="56" />
+          <span class="brand-copy"><strong>Lộc Đầu Xuân</strong><small>Lì Xì Tết</small></span>
+        </a>
+        <p>Gieo điều lành, đón xuân an vui.<br /><span>© 2027 · Một mùa xuân thật đẹp đang chờ.</span></p>
+        <a href="#top" class="back-top">Về đầu trang ↑</a>
+      </div>
+    </footer>
+
+    <div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden><div class="result-modal"><button class="modal-close" id="closeModal" type="button" aria-label="Đóng">×</button><div class="modal-flower" aria-hidden="true">✦</div><div id="modalContent"></div><div class="modal-actions"><button id="shareStory" type="button" hidden>Chia sẻ lên Tin</button><button id="shareFacebook" type="button" hidden>Chia sẻ lên Bài viết</button><button id="copyResult" class="outline-button" type="button">Copy lời chúc</button><button id="downloadResult" class="primary-button" type="button">Tải kết quả <span>↓</span></button></div></div></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog id="desktopShare" aria-labelledby="previewTitle">
+      <form method="dialog"><button class="modal-close" aria-label="Đóng xem trước">×</button></form>
+      <h3 id="previewTitle"></h3>
+      <div id="previewImage"></div>
+      <p id="previewHelp"></p>
+      <div class="preview-actions">
+        <button type="button" id="nativeShare" hidden>Chia sẻ qua thiết bị</button><button type="button" id="savePreview">Tải ảnh</button>
+        <button type="button" id="sendPreview">Chia sẻ Facebook ↗</button>
+      </div>
+
+    </dialog>
+    <script src="app.js?v=2027-16"></script>
+  </body>
+</html>

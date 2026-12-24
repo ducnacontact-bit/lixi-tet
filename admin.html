@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#8b1822" />
+  <title>Quản trị · Lì Xì Tết</title>
+  <link rel="stylesheet" href="admin.css?v=20261224-5" />
+</head>
+<body>
+  <main class="admin-shell">
+    <section id="loginView" class="login-card" aria-labelledby="loginTitle">
+      <div class="login-emblem" aria-hidden="true">LỘC</div>
+      <p class="kicker">LÌ XÌ TẾT · QUẢN TRỊ</p>
+      <h1 id="loginTitle">Chào mừng trở lại</h1>
+      <p>Quản lý kho lì xì, nội dung quẻ và theo dõi những dấu ấn đầu xuân.</p>
+      <form id="loginForm">
+        <label class="sr-only" for="username">Tài khoản</label>
+        <input id="username" placeholder="Tài khoản" autocomplete="username" required />
+        <label class="sr-only" for="password">Mật khẩu</label>
+        <input id="password" type="password" placeholder="Mật khẩu" autocomplete="current-password" required />
+        <button type="submit">Đăng nhập quản trị <span>→</span></button>
+      </form>
+
+      <a href="/">← Về trang người chơi</a>
+    </section>
+
+    <section id="dashboardView" hidden>
+      <header class="admin-header">
+        <div class="admin-heading">
+          <div class="admin-seal" aria-hidden="true">LỘC</div>
+          <div>
+            <p class="kicker">LÌ XÌ TẾT · ADMIN</p>
+            <h1>Tổng quan mùa lộc</h1>
+            <p class="header-note">Điều chỉnh nội dung và theo dõi hoạt động trong một nơi.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a href="/" class="button ghost">Trang người chơi</a>
+          <a href="/api/admin/export.csv" class="button export">Xuất CSV <span>↓</span></a>
+          <button id="logout" type="button" class="button secondary">Đăng xuất</button>
+        </div>
+      </header>
+
+      <p id="serverNotice" class="panel" role="alert" hidden>Máy chủ chưa có API quản trị mới. Tạm dừng thêm, sửa và xóa. Trong terminal đang chạy dự án, nhấn Ctrl + C, chạy <code>npm run dev</code> rồi tải lại trang này.</p><section class="stats" id="stats" aria-label="Số liệu tổng quan"></section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">KHO QUÀ TẶNG</p>
+            <h2>Phong bao lì xì</h2>
+          </div>
+          <button class="button export" data-edit="rewards">＋ Thêm lì xì</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mệnh giá</th><th>Tên lộc</th><th>Lời chúc</th><th>Tồn kho</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="rewardsTable"></tbody>
+          </table>
+        </div>
+        <nav class="pager" id="rewardsPager" aria-label="Phân trang lì xì">
+          <button class="button ghost" type="button" data-step="-1" disabled>‹ Trước</button>
+          <span aria-live="polite"></span>
+          <button class="button ghost" type="button" data-step="1" disabled>Sau ›</button>
+        </nav>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">NỘI DUNG ĐẦU NĂM</p>
+            <h2>Quẻ Tết</h2>
+          </div>
+          <button class="button export" data-edit="fortunes">＋ Thêm quẻ</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Chủ đề</th><th>Tên quẻ</th><th>Nội dung</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="fortunesTable"></tbody>
+          </table>
+        </div>
+        <nav class="pager" id="fortunesPager" aria-label="Phân trang quẻ Tết">
+          <button class="button ghost" type="button" data-step="-1" disabled>‹ Trước</button>
+          <span aria-live="polite"></span>
+          <button class="button ghost" type="button" data-step="1" disabled>Sau ›</button>
+        </nav>
+      </section>
+
+      <section class="panel activity-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">NHẬT KÝ HOẠT ĐỘNG</p>
+            <h2>Lịch sử lượt chơi</h2>
+          </div>
+          <div class="draw-actions">
+            <input type="search" id="searchDraws" placeholder="Tìm tên, email, IP, kết quả…" aria-label="Tìm lượt chơi">
+            <button type="button" id="deleteAllDraws" class="button" disabled>Xóa tất cả</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Loại</th><th>Nội dung</th><th>Giá trị</th><th>Tài khoản</th><th>IP</th><th>Thời gian</th><th>Thao tác</th></tr></thead>
+            <tbody id="drawsTable"></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="pager"><button class="button ghost" id="prevPage">‹ Trước</button><span id="pageInfo"></span><button class="button ghost" id="nextPage">Sau ›</button></div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editTitle">
+    <form id="itemForm">
+      <h2 id="editTitle"></h2>
+      <div id="fields"></div>
+      <p id="editError" role="alert"></p>
+      <div class="header-actions"><button class="button ghost" type="button" id="cancelEdit">Hủy</button><button class="button export" id="saveItem">Lưu</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="admin.js?v=20261224-6"></script>
+</body>
+</html>
