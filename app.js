@@ -270,7 +270,6 @@ async function drawReward(card, blessing) {
       }),
       revealPiece(card),
     ]);
-    celebrateReward();
     const label = $("b", card).textContent;
     const availableRewards = await api("/api/rewards").catch(() => []);
     pendingEnvelopeReveal = { card, reward, availableRewards };
@@ -307,6 +306,7 @@ function openModal(content, reward = null) {
   $("#shareStory").hidden = !reward;
   $("#shareFacebook").hidden = !reward;
   $("#resultModal").hidden = false;
+  if (reward) requestAnimationFrame(celebrateReward);
   $("#closeModal").focus({ preventScroll: true });
 }
 function closeModal() {
@@ -522,19 +522,21 @@ function celebrateReward() {
   layer.className = 'reward-fireworks';
   layer.setAttribute('aria-hidden', 'true');
   document.body.append(layer);
-  for (let burst = 0; burst < 4; burst++) {
-    for (let index = 0; index < 20; index++) {
+  for (let burst = 0; burst < 6; burst++) {
+    for (let index = 0; index < 28; index++) {
       const spark = document.createElement('i');
-      const angle = index / 20 * Math.PI * 2;
-      spark.style.left = `${20 + burst * 20}%`;
-      spark.style.top = `${25 + (burst % 2) * 25}%`;
-      spark.style.setProperty('--spark-x', `${Math.cos(angle) * 140}px`);
-      spark.style.setProperty('--spark-y', `${Math.sin(angle) * 140}px`);
-      spark.style.setProperty('--spark-delay', `${burst * 180}ms`);
+      const angle = index / 28 * Math.PI * 2;
+      const radius = Math.min(innerWidth * .32, 230) * (index % 2 ? 1 : .7);
+      spark.style.left = `${[20, 80, 50, 15, 85, 50][burst]}%`;
+      spark.style.top = `${[28, 28, 18, 60, 60, 38][burst]}%`;
+      spark.style.setProperty('--spark-x', `${Math.cos(angle) * radius}px`);
+      spark.style.setProperty('--spark-y', `${Math.sin(angle) * radius}px`);
+      spark.style.setProperty('--spark-angle', `${angle}rad`);
+      spark.style.setProperty('--spark-delay', `${burst * 320}ms`);
       layer.append(spark);
     }
   }
-  setTimeout(() => layer.remove(), 2200);
+  setTimeout(() => layer.remove(), 4000);
 }
 
 function setupCanvas() {
