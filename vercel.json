@@ -3,16 +3,7 @@
   "framework": null,
   "functions": {
     "server.js": {
-      "includeFiles": [
-        "index.html",
-        "app.js",
-        "styles.css",
-        "ui-refresh.css",
-        "admin.html",
-        "admin.js",
-        "admin.css",
-        "public/**"
-      ]
+      "includeFiles": "{index.html,app.js,styles.css,ui-refresh.css,admin.html,admin.js,admin.css,public/**}"
     }
   }
 }
