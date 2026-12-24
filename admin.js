@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector);
-const APP_BASE = window.location.pathname === '/lixi-tet' || window.location.pathname.startsWith('/lixi-tet/') ? '/lixi-tet' : '';
+const APP_BASE = window.APP_BASE_PATH ?? (window.location.pathname === '/lixi-tet' || window.location.pathname.startsWith('/lixi-tet/') ? '/lixi-tet' : '');
 const appPath = path => `${APP_BASE}${path}`;
 
 async function api(url, options) {

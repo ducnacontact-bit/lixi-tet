@@ -239,8 +239,21 @@ app.get('/admin', (req, res) => readFile(path.join(assetRoot, 'admin.html'), 'ut
   .catch(error => res.status(500).send(error.message)));
 app.use((error,req,res,next) => {
   if (res.headersSent) return next(error);
-  console.error('Request failed', error.code || error.name);
-  res.status(500).json({message:'Không thể xử lý yêu cầu. Vui lòng thử lại.'});
+  console.error('Request failed', JSON.stringify({
+    message: error.message,
+    details: error.details,
+    hint: error.hint,
+    code: error.code,
+    name: error.name,
+    path: req.path,
+    method: req.method
+  }));
+  res.status(500).json({
+    message: error.message || 'Không thể xử lý yêu cầu.',
+    details: error.details || null,
+    hint: error.hint || null,
+    code: error.code || null
+  });
 });
 export default app;
 if (!process.env.VERCEL && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

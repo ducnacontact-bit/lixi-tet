@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <base href="./" />
+  <base id="appBase" href="./" />
   <script>
-    document.querySelector('base').href = /^\/lixi-tet(?:\/|$)/.test(location.pathname) ? '/lixi-tet/' : '/';
+    const routePrefix = /^\/lixi-tet(?:\/|$)/.test(location.pathname) ? '/lixi-tet' : '';
+    document.getElementById('appBase').href = routePrefix ? routePrefix + '/' : '/';
+    window.APP_BASE_PATH = routePrefix;
   </script>
   <meta name="theme-color" content="#8b1822" />
   <title>Quản trị · Lì Xì Tết</title>
@@ -120,6 +122,6 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="admin.js?v=20261224-6"></script>
+  <script src="/lixi-tet/admin.js?v=20261224-7" onerror="this.onerror=null;this.src='/admin.js?v=20261224-7'"></script>
 </body>
 </html>
