@@ -307,7 +307,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 
 .fortune-layout {
   background: linear-gradient(90deg,#fff5dfeb,transparent 55%,#fff6e433),
-    url("images/bo-background-li-xi-tet/03-fortune-background.png") center top / cover;
+    #fff7e8;
 }
 .fortune-card { background:#fffbefed; box-shadow:0 14px 32px #76361814; }
 .fortune-center { padding-top: 78px; }
@@ -956,3 +956,12 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 #fortunePanel .fortune-card strong { color:#811f31; font:italic 600 clamp(22px,2vw,31px)/1.4 var(--display-vi); }
 #fortunePanel .fortune-card small { margin:16px 0 0; color:#76594d; font-size:12px; }
 #fortunePanel .fortune-card small::before { content:''; display:block; width:64px; height:1px; margin:0 auto 14px; background:linear-gradient(90deg,transparent,#bd8638,transparent); }
+#fortunePanel .fortune-layout {
+  background:
+    radial-gradient(ellipse at 52% 43%, #fffdf6 0%, transparent 49%),
+    radial-gradient(ellipse at 100% 0%, #efb7a04d, transparent 52%),
+    repeating-radial-gradient(ellipse at 50% 110%, transparent 0 9px, #c483321c 10px, transparent 11px 16px) center bottom / 100% 12% no-repeat,
+    linear-gradient(115deg, #fffaf1, #fff2db 58%, #fbe5d3);
+  border:1px solid #d9ae7066;
+  box-shadow:inset 0 0 0 6px #fffaf258, 0 12px 34px #7623340d;
+}
