@@ -953,7 +953,6 @@ async function showPayouts() {
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
   } catch (error) { $('#payoutList').textContent = error.message; }
 }
-$('#openPayouts').onclick = showPayouts;
 function normalizeAccountHolder(value) {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
 }
