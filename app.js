@@ -270,6 +270,7 @@ async function drawReward(card, blessing) {
       }),
       revealPiece(card),
     ]);
+    celebrateReward();
     const label = $("b", card).textContent;
     const availableRewards = await api("/api/rewards").catch(() => []);
     pendingEnvelopeReveal = { card, reward, availableRewards };
@@ -515,6 +516,27 @@ function openFortuneLink(event) {
   history.replaceState(null, "", "#fortunePanel");
   $("#play").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+function celebrateReward() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  layer.className = 'reward-fireworks';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.append(layer);
+  for (let burst = 0; burst < 4; burst++) {
+    for (let index = 0; index < 20; index++) {
+      const spark = document.createElement('i');
+      const angle = index / 20 * Math.PI * 2;
+      spark.style.left = `${20 + burst * 20}%`;
+      spark.style.top = `${25 + (burst % 2) * 25}%`;
+      spark.style.setProperty('--spark-x', `${Math.cos(angle) * 140}px`);
+      spark.style.setProperty('--spark-y', `${Math.sin(angle) * 140}px`);
+      spark.style.setProperty('--spark-delay', `${burst * 180}ms`);
+      layer.append(spark);
+    }
+  }
+  setTimeout(() => layer.remove(), 2200);
+}
+
 function setupCanvas() {
   const canvas = $("#festiveCanvas");
   const context = canvas.getContext("2d");

@@ -814,3 +814,43 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 @keyframes envelopeAmountReveal { from { transform:translateY(12%); clip-path:inset(0 0 100%); } to { transform:translateY(-88%); clip-path:inset(0); } }
 @media(max-width:480px) { #envelopeGrid .envelope-amount { font-size:clamp(13px,4vw,19px); } #envelopeGrid button.amount-revealed small { font-size:8px; } }
 @media(prefers-reduced-motion:reduce) { #envelopeGrid .envelope-amount { animation:none; transform:translateY(-88%); } }
+
+/* Keep revealed prize cards within each envelope at desktop and mobile sizes. */
+#envelopeGrid:has(.amount-revealed) { margin-top:clamp(105px,10vw,150px); }
+#envelopeGrid .envelope-amount {
+  box-sizing:border-box;
+  inset:0 7% auto;
+  width:86%;
+  min-width:0;
+  min-height:30%;
+  padding:12px 6px;
+  gap:5px;
+  text-align:center;
+}
+#envelopeGrid .envelope-amount > span:last-child {
+  display:block;
+  max-width:100%;
+  white-space:nowrap;
+  font-size:clamp(13px,15cqw,29px);
+  line-height:1.25;
+  letter-spacing:-.04em;
+}
+#envelopeGrid .envelope-amount-label { white-space:normal; font-size:clamp(9px,6cqw,11px); }
+@media(max-width:480px) {
+  #envelopeGrid:has(.amount-revealed) { margin-top:90px; row-gap:95px; }
+  #envelopeGrid .envelope-amount { inset-inline:5%; width:90%; padding:10px 4px; min-height:36%; gap:4px; }
+  #envelopeGrid .envelope-amount > span:last-child { font-size:clamp(10px,14cqw,19px); }
+  #envelopeGrid .envelope-amount-label { font-size:clamp(8px,6cqw,10px); }
+}
+/* A soft shake on the chosen envelope, followed by celebratory sparks. */
+#envelopeGrid button.opened { animation:chosenEnvelopeShake .65s ease both; }
+@keyframes chosenEnvelopeShake {
+  0%,100% { transform:rotate(0); }
+  20%,60% { transform:rotate(-3deg) translateX(-2px); }
+  40%,80% { transform:rotate(3deg) translateX(2px); }
+}
+.reward-fireworks { position:fixed; inset:0; z-index:45; pointer-events:none; overflow:hidden; }
+.reward-fireworks i { position:absolute; width:5px; height:5px; border-radius:50%; background:#f0c46a; box-shadow:0 0 7px #e3a948; opacity:0; animation:rewardSpark 1.2s ease-out both; animation-delay:var(--spark-delay); }
+.reward-fireworks i:nth-child(3n) { background:#e57f69; }
+@keyframes rewardSpark { 0% { opacity:0; transform:translate(0,0) scale(.3); } 12% { opacity:1; } 100% { opacity:0; transform:translate(var(--spark-x),var(--spark-y)) scale(.2); } }
+@media(prefers-reduced-motion:reduce) { #envelopeGrid button.opened { animation:none; } }
