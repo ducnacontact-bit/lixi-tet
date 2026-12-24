@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <base href="./" />
+  <script>
+    document.querySelector('base').href = /^\/lixi-tet(?:\/|$)/.test(location.pathname) ? '/lixi-tet/' : '/';
+  </script>
   <meta name="theme-color" content="#8b1822" />
   <title>Quản trị · Lì Xì Tết</title>
   <link rel="stylesheet" href="admin.css?v=20261224-5" />
