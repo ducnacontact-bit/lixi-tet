@@ -1,84 +1,125 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const APP_BASE = window.location.pathname === '/lixi-tet' || window.location.pathname.startsWith('/lixi-tet/') ? '/lixi-tet' : '';
-const appPath = path => `${APP_BASE}${path}`;
+const APP_BASE =
+  window.location.pathname === "/lixi-tet" ||
+  window.location.pathname.startsWith("/lixi-tet/")
+    ? "/lixi-tet"
+    : "";
+const appPath = (path) => `${APP_BASE}${path}`;
 
 let fortunes = [];
 let loggedIn = false;
 let soundOn = false;
-let latestResult = '';
+let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
-let shareOrigin = '';
-let recipient = '';
-let selectedEnvelope = 'LOC';
+let shareOrigin = "";
+let recipient = "";
+let selectedEnvelope = "LOC";
 let historyIndex = 0;
 let historyTimer;
 let toastTimer;
 
 const envelopeMeta = {
-  LOC: { label: 'LỘC', desc: 'Khai mở tài lộc và cơ hội mới' },
-  AN: { label: 'AN', desc: 'Bình an trọn vẹn và tâm sáng' },
-  PHUC: { label: 'PHÚC', desc: 'Sum vầy ấm áp và gắn kết' },
-  DUC: { label: 'ĐỨC', desc: 'Dấu ấn riêng gửi chủ nhà' }
+  LOC: { label: "LỘC", desc: "Khai mở tài lộc và cơ hội mới" },
+  AN: { label: "AN", desc: "Bình an trọn vẹn và tâm sáng" },
+  PHUC: { label: "PHÚC", desc: "Sum vầy ấm áp và gắn kết" },
+  DUC: { label: "ĐỨC", desc: "Dấu ấn riêng gửi chủ nhà" },
 };
 
 const audioManager = (() => {
-  const bgm = new Audio(appPath('/audio/tet-bgm.mp3'));
-  bgm.loop = true; bgm.volume = .18;
-  const files = { shake: new Audio(appPath('/audio/shake.wav')), lixi: new Audio(appPath('/audio/lixi-open.wav')) };
-  Object.values(files).forEach(audio => { audio.volume = .65; });
+  const bgm = new Audio(appPath("/audio/tet-bgm.mp3"));
+  bgm.loop = true;
+  bgm.volume = 0.18;
+  const files = {
+    shake: new Audio(appPath("/audio/shake.wav")),
+    lixi: new Audio(appPath("/audio/lixi-open.wav")),
+  };
+  Object.values(files).forEach((audio) => {
+    audio.volume = 0.65;
+  });
   return {
-    playBgm() { if (soundOn) bgm.play().catch(() => {}); },
-    pauseBgm() { bgm.pause(); },
-    playSfx(type, loop = false) { if (!soundOn || !files[type]) return; files[type].loop = loop; files[type].currentTime = 0; files[type].play().catch(() => {}); },
-    stopSfx(type) { if (!files[type]) return; files[type].pause(); files[type].loop = false; files[type].currentTime = 0; }
+    playBgm() {
+      if (soundOn) bgm.play().catch(() => {});
+    },
+    pauseBgm() {
+      bgm.pause();
+    },
+    playSfx(type, loop = false) {
+      if (!soundOn || !files[type]) return;
+      files[type].loop = loop;
+      files[type].currentTime = 0;
+      files[type].play().catch(() => {});
+    },
+    stopSfx(type) {
+      if (!files[type]) return;
+      files[type].pause();
+      files[type].loop = false;
+      files[type].currentTime = 0;
+    },
   };
 })();
 
 function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        character
+      ],
+  );
 }
 
 async function api(url, options = {}) {
-  const response = await fetch(/^https?:\/\//.test(url) ? url : appPath(url), { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(options.headers || {}) } });
+  const response = await fetch(/^https?:\/\//.test(url) ? url : appPath(url), {
+    credentials: "same-origin",
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Có lỗi xảy ra');
+  if (!response.ok) throw new Error(data.message || "Có lỗi xảy ra");
   return data;
 }
 
-function money(value) { return `${new Intl.NumberFormat('vi-VN').format(Number(value))}đ`; }
+function money(value) {
+  return `${new Intl.NumberFormat("vi-VN").format(Number(value))}đ`;
+}
 
 function toast(message) {
-  const node = $('#toast');
+  const node = $("#toast");
   if (!node) return;
-  node.textContent = String(message || 'Có lỗi xảy ra');
-  node.classList.add('show');
+  node.textContent = String(message || "Có lỗi xảy ra");
+  node.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('show'), 3000);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 3000);
 }
 
 function updateSoundButton() {
-  const button = $('#soundToggle');
+  const button = $("#soundToggle");
   if (!button) return;
-  button.textContent = soundOn ? '♫' : '♪';
-  button.classList.toggle('is-on', soundOn);
-  button.setAttribute('aria-pressed', String(soundOn));
-  button.setAttribute('aria-label', soundOn ? 'Tắt âm thanh' : 'Bật âm thanh');
+  button.textContent = soundOn ? "♫" : "♪";
+  button.classList.toggle("is-on", soundOn);
+  button.setAttribute("aria-pressed", String(soundOn));
+  button.setAttribute("aria-label", soundOn ? "Tắt âm thanh" : "Bật âm thanh");
 }
 
 function mountAuth() {
-  if ($('#authModal')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal-backdrop" id="authModal"><div class="result-modal auth-modal"><button class="modal-close" id="closeAuth" type="button" aria-label="Đóng">×</button><div class="modal-flower">✿</div><p class="eyebrow">MỞ LỘC RIÊNG DÀNH CHO BẠN</p><h3 class="modal-title">Đăng nhập để nhận lộc</h3><p class="modal-message">Chọn một tài khoản mạng xã hội để bắt đầu. Không cần tạo mật khẩu mới.</p><div class="auth-links"><a class="primary-button" href="${appPath('/auth/google')}">Đăng nhập bằng Google <span>↗</span></a><a class="outline-button" href="${appPath('/auth/facebook')}">Đăng nhập bằng Facebook</a></div><small class="auth-note">Chúng tôi chỉ lưu thông tin cần thiết để tạo phiên chơi.</small></div></div>`);
-  $('#closeAuth').addEventListener('click', () => $('#authModal')?.remove());
+  if ($("#authModal")) return;
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<div class="modal-backdrop" id="authModal"><div class="result-modal auth-modal"><button class="modal-close" id="closeAuth" type="button" aria-label="Đóng">×</button><div class="modal-flower">✿</div><p class="eyebrow">MỞ LỘC RIÊNG DÀNH CHO BẠN</p><h3 class="modal-title">Đăng nhập để nhận lộc</h3><p class="modal-message">Chọn một tài khoản mạng xã hội để bắt đầu. Không cần tạo mật khẩu mới.</p><div class="auth-links"><a class="primary-button" href="${appPath("/auth/google")}">Đăng nhập bằng Google <span>↗</span></a><a class="outline-button" href="${appPath("/auth/facebook")}">Đăng nhập bằng Facebook</a></div><small class="auth-note">Chúng tôi chỉ lưu thông tin cần thiết để tạo phiên chơi.</small></div></div>`,
+  );
+  $("#closeAuth").addEventListener("click", () => $("#authModal")?.remove());
 }
 
 let sessionCheck;
 function checkSession() {
-  sessionCheck ??= api('/api/auth/me').then(renderAccount).catch(error => {
-    sessionCheck = undefined;
-    throw error;
-  });
+  sessionCheck ??= api("/api/auth/me")
+    .then(renderAccount)
+    .catch((error) => {
+      sessionCheck = undefined;
+      throw error;
+    });
   return sessionCheck;
 }
 
@@ -86,72 +127,100 @@ async function requireLogin() {
   try {
     await checkSession();
   } catch {
-    toast('Chưa kiểm tra được phiên đăng nhập. Bạn bấm thử lại nhé.');
+    toast("Chưa kiểm tra được phiên đăng nhập. Bạn bấm thử lại nhé.");
     return false;
   }
   if (loggedIn) return true;
-  mountAuth(); $('#authModal').hidden = false;
-  toast('Hãy đăng nhập để mở lộc nhé');
+  mountAuth();
+  $("#authModal").hidden = false;
+  toast("Hãy đăng nhập để mở lộc nhé");
   return false;
 }
 
 function renderAccount(auth) {
   if (auth.shareOrigin) shareOrigin = auth.shareOrigin;
-  recipient = auth.user?.name?.trim() || 'bạn';
+  recipient = auth.user?.name?.trim() || "bạn";
   loggedIn = Boolean(auth.authenticated);
-  const node = $('#accountStatus');
+  const node = $("#accountStatus");
   if (!node) return;
   node.innerHTML = auth.authenticated
     ? '<button class="account-logout" id="logoutButton" type="button">Đăng xuất</button>'
     : '<button class="account-login" id="loginHeaderButton" type="button">Đăng nhập</button>';
-  if (auth.authenticated) $('#logoutButton').addEventListener('click', async () => {
-    try {
-      await api('/api/auth/logout', { method: 'POST' });
-      window.location.replace(appPath('/'));
-    } catch (error) { toast(error.message); }
-  });
-  else $('#loginHeaderButton').addEventListener('click', requireLogin);
+  if (auth.authenticated)
+    $("#logoutButton").addEventListener("click", async () => {
+      try {
+        await api("/api/auth/logout", { method: "POST" });
+        window.location.replace(appPath("/"));
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+  else $("#loginHeaderButton").addEventListener("click", requireLogin);
 }
 
 function selectEnvelope(tag) {
   selectedEnvelope = tag;
   const meta = envelopeMeta[tag];
-  $$('[data-envelope]').forEach(item => item.classList.toggle('is-selected', item.dataset.envelope === tag));
-  const status = $('#selectionStatus');
-  if (status) { status.textContent = `${meta.label} · ${meta.desc}`; status.classList.add('is-ready'); }
+  $$("[data-envelope]").forEach((item) =>
+    item.classList.toggle("is-selected", item.dataset.envelope === tag),
+  );
+  const status = $("#selectionStatus");
+  if (status) {
+    status.textContent = `${meta.label} · ${meta.desc}`;
+    status.classList.add("is-ready");
+  }
 }
 
 function makeEnvelopes() {
   const packets = [
-    ['Lộc', 'Lộc đầy nhà'], ['Tài', 'Tài rộng mở'], ['Phúc', 'Phúc sum vầy'],
-    ['Hỷ', 'Tin vui gõ cửa'], ['An', 'An trọn năm'], ['Phát', 'Vạn sự hanh thông']
+    ["Lộc", "Lộc đầy nhà"],
+    ["Tài", "Tài rộng mở"],
+    ["Phúc", "Phúc sum vầy"],
+    ["Hỷ", "Tin vui gõ cửa"],
+    ["An", "An trọn năm"],
+    ["Phát", "Vạn sự hanh thông"],
   ];
-  $('#envelopeGrid').innerHTML = packets.map(([label, wish], index) => `
+  $("#envelopeGrid").innerHTML = packets
+    .map(
+      ([label, wish], index) => `
     <button class="mini-envelope" data-index="${index}" type="button" aria-pressed="false">
       <b>${label}</b><small>${wish}</small>
-    </button>`).join('');
+    </button>`,
+    )
+    .join("");
 }
 
 function setupBlessingGate() {
-  const gate = $('#blessingGate'); if (!gate) return;
-  $$('[data-blessing]', gate).forEach(button => button.addEventListener('click', () => { $('#blessingInput').value = button.dataset.blessing; $('#blessingInput').dispatchEvent(new Event('input')); }));
-  const input = $('#blessingInput');
-  input.addEventListener('input', () => {
-    $('#blessingCount').textContent = input.value.length + '/180';
-    $('#blessingStatus').textContent = '';
-    $$('[data-blessing]', gate).forEach(option => option.setAttribute('aria-pressed', String(input.value === option.dataset.blessing)));
+  const gate = $("#blessingGate");
+  if (!gate) return;
+  $$("[data-blessing]", gate).forEach((button) =>
+    button.addEventListener("click", () => {
+      $("#blessingInput").value = button.dataset.blessing;
+      $("#blessingInput").dispatchEvent(new Event("input"));
+    }),
+  );
+  const input = $("#blessingInput");
+  input.addEventListener("input", () => {
+    $("#blessingCount").textContent = input.value.length + "/180";
+    $("#blessingStatus").textContent = "";
+    $$("[data-blessing]", gate).forEach((option) =>
+      option.setAttribute(
+        "aria-pressed",
+        String(input.value === option.dataset.blessing),
+      ),
+    );
   });
-  $('.modal-close', gate).addEventListener('click', () => gate.close());
-  gate.addEventListener('click', event => {
+  $(".modal-close", gate).addEventListener("click", () => gate.close());
+  gate.addEventListener("click", (event) => {
     if (event.target === gate) gate.close();
   });
-  $('#wishForm').addEventListener('submit', event => {
+  $("#wishForm").addEventListener("submit", (event) => {
     event.preventDefault();
-    const card = $('.mini-envelope.is-selected');
-    if (!gate.open || !card || $('.mini-envelope.opened')) return;
-    const blessing = input.value.normalize('NFC').trim();
+    const card = $(".mini-envelope.is-selected");
+    if (!gate.open || !card || $(".mini-envelope.opened")) return;
+    const blessing = input.value.normalize("NFC").trim();
     if (blessing.length < 4) {
-      $('#blessingStatus').textContent = 'Hãy nhập ít nhất 4 ký tự nhé.';
+      $("#blessingStatus").textContent = "Hãy nhập ít nhất 4 ký tự nhé.";
       input.focus();
       return;
     }
@@ -161,38 +230,54 @@ function setupBlessingGate() {
 }
 
 async function revealPiece(host) {
-  const piece = document.createElement('span');
-  piece.className = 'wish-slip';
-  piece.setAttribute('aria-hidden', 'true');
-  piece.textContent = '✿\nMừng Xuân';
+  const piece = document.createElement("span");
+  piece.className = "wish-slip";
+  piece.setAttribute("aria-hidden", "true");
+  piece.textContent = "✿\nMừng Xuân";
   host.append(piece);
   const frames = [
-    { transform: 'translateY(0)', clipPath: 'inset(0 0 100%)', offset: 0 },
-    { transform: 'translateY(-100%)', clipPath: 'inset(0)', offset: .65, easing: 'ease-out' },
-    { transform: 'translateY(-94%)', clipPath: 'inset(0 0 6%)', offset: .76 },
-    { transform: 'translateY(-94%)', clipPath: 'inset(0 0 6%)' }
+    { transform: "translateY(0)", clipPath: "inset(0 0 100%)", offset: 0 },
+    {
+      transform: "translateY(-100%)",
+      clipPath: "inset(0)",
+      offset: 0.65,
+      easing: "ease-out",
+    },
+    { transform: "translateY(-94%)", clipPath: "inset(0 0 6%)", offset: 0.76 },
+    { transform: "translateY(-94%)", clipPath: "inset(0 0 6%)" },
   ];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const motion = piece.animate(reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames, {
-    duration: reduced ? 450 : 1450, delay: !reduced ? 430 : 0, fill: 'both'
-  });
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = piece.animate(
+    reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames,
+    {
+      duration: reduced ? 450 : 1450,
+      delay: !reduced ? 430 : 0,
+      fill: "both",
+    },
+  );
   await motion.finished;
 }
 
 async function drawReward(card, blessing) {
-  card.scrollIntoView({ block: 'center', behavior: 'instant' });
-  card.classList.add('opened'); audioManager.playSfx('lixi');
+  card.scrollIntoView({ block: "center", behavior: "instant" });
+  card.classList.add("opened");
+  audioManager.playSfx("lixi");
   try {
     const [reward] = await Promise.all([
-      api('/api/draw/reward', { method: 'POST', body: JSON.stringify({ blessing, envelope_tag: selectedEnvelope }) }),
-      revealPiece(card)
+      api("/api/draw/reward", {
+        method: "POST",
+        body: JSON.stringify({ blessing, envelope_tag: selectedEnvelope }),
+      }),
+      revealPiece(card),
     ]);
-    const label = $('b', card).textContent;
-    const availableRewards = await api('/api/rewards').catch(() => []);
+    const label = $("b", card).textContent;
+    const availableRewards = await api("/api/rewards").catch(() => []);
     pendingEnvelopeReveal = { card, reward, availableRewards };
-    const wish = reward.message.trim() || 'Chúc bạn năm mới bình an, vạn sự như ý!';
+    const wish =
+      reward.message.trim() || "Chúc bạn năm mới bình an, vạn sự như ý!";
     latestResult = `${reward.title}: ${money(reward.amount)}. ${wish}`;
-    openModal(`
+    openModal(
+      `
       <p class="eyebrow">Phong bao ${escapeHTML(label)} · Đinh Mùi 2027</p>
       <div class="modal-amount">${money(reward.amount)}</div>
       <h3 id="modalTitle" class="modal-title">${escapeHTML(reward.title)}</h3>
@@ -201,292 +286,578 @@ async function drawReward(card, blessing) {
         <p class="modal-message">${escapeHTML(wish)}</p>
       </div>
       <p class="gift-code">Mã lộc <b>${escapeHTML(reward.code)}</b></p>
-      <p class="share-label">Chia sẻ Facebook</p><p id="shareNote" role="status" hidden></p>`, reward);
+      <p class="share-label">Chia sẻ Facebook</p><p id="shareNote" role="status" hidden></p>`,
+      reward,
+    );
     await loadHistory();
-  } catch (error) { toast(error.message); }
-  finally { card.querySelector('.wish-slip')?.remove(); card.classList.remove('opened'); }
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    card.querySelector(".wish-slip")?.remove();
+    card.classList.remove("opened");
+  }
 }
 
 function openModal(content, reward = null) {
   rewardShare = reward;
-  $('#modalContent').innerHTML = content;
-  $('#resultModal').classList.toggle('reward-result', Boolean(reward));
-  $('#copyResult').hidden = Boolean(reward);
-  $('#shareStory').hidden = !reward;
-  $('#shareFacebook').hidden = !reward;
-  $('#resultModal').hidden = false;
-  $('#closeModal').focus({ preventScroll: true });
+  $("#modalContent").innerHTML = content;
+  $("#resultModal").classList.toggle("reward-result", Boolean(reward));
+  $("#copyResult").hidden = Boolean(reward);
+  $("#shareStory").hidden = !reward;
+  $("#shareFacebook").hidden = !reward;
+  $("#resultModal").hidden = false;
+  $("#closeModal").focus({ preventScroll: true });
 }
 function closeModal() {
-  $('#resultModal').hidden = true;
+  $("#resultModal").hidden = true;
   if (!pendingEnvelopeReveal) return;
   const { card, reward, availableRewards } = pendingEnvelopeReveal;
   pendingEnvelopeReveal = null;
-  const amounts = [...new Set(availableRewards.map(item => Number(item.amount)).filter(amount => Number.isFinite(amount) && amount >= 0))].sort((a, b) => b - a);
+  const amounts = [
+    ...new Set(
+      availableRewards
+        .map((item) => Number(item.amount))
+        .filter((amount) => Number.isFinite(amount) && amount >= 0),
+    ),
+  ].sort((a, b) => b - a);
   let referenceIndex = 0;
-  $$('.mini-envelope').forEach((envelope, index) => {
+  $$(".mini-envelope").forEach((envelope, index) => {
     const chosen = envelope === card;
-    const amount = chosen ? Number(reward.amount) : amounts.length ? amounts[referenceIndex++ % amounts.length] : null;
+    const amount = chosen
+      ? Number(reward.amount)
+      : amounts.length
+        ? amounts[referenceIndex++ % amounts.length]
+        : null;
     envelope.disabled = true;
-    envelope.classList.add('amount-revealed');
-    envelope.style.setProperty('--reveal-delay', `${index * 90}ms`);
-    const value = document.createElement('span');
-    value.className = 'envelope-amount';
-    const caption = document.createElement('span');
-    caption.className = 'envelope-amount-label';
-    caption.textContent = chosen ? 'Bạn đã nhận' : 'Tham khảo';
-    const amountText = document.createElement('span');
-    amountText.textContent = amount !== null && Number.isFinite(amount) ? money(amount) : 'Chưa có dữ liệu';
+    envelope.classList.add("amount-revealed");
+    envelope.style.setProperty("--reveal-delay", `${index * 90}ms`);
+    const value = document.createElement("span");
+    value.className = "envelope-amount";
+    const caption = document.createElement("span");
+    caption.className = "envelope-amount-label";
+    caption.textContent = chosen ? "Bạn đã nhận" : "Còn Lại";
+    const amountText = document.createElement("span");
+    amountText.textContent =
+      amount !== null && Number.isFinite(amount)
+        ? money(amount)
+        : "Chưa có dữ liệu";
     value.append(caption, amountText);
     envelope.append(value);
-    $('small', envelope).textContent = chosen ? 'Bạn đã nhận' : 'Mức thưởng tham khảo';
+    $("small", envelope).textContent = chosen
+      ? "Bạn đã nhận"
+      : "Mức thưởng tham khảo";
   });
-  $('#selectionStatus').textContent = 'Các mệnh giá tham khảo trong kho · Bạn đã nhận ' + money(reward.amount);
-  $('#selectionStatus').setAttribute('tabindex', '-1');
-  $('#selectionStatus').focus({ preventScroll: true });
+  $("#selectionStatus").textContent =
+    "Các mệnh giá tham khảo trong kho · Bạn đã nhận " + money(reward.amount);
+  $("#selectionStatus").setAttribute("tabindex", "-1");
+  $("#selectionStatus").focus({ preventScroll: true });
 }
 
 // Frames 0–1 shake in CSS. Play the remaining GIF frames once, ending on the ground.
 async function playFortuneFall(tube) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const frames = tube.querySelectorAll('img');
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frames = tube.querySelectorAll("img");
   for (const index of reduced ? [5] : [2, 3, 4, 5]) {
-    frames[index - 1].classList.remove('show-frame');
-    frames[index].classList.add('show-frame');
-    await new Promise(resolve => setTimeout(resolve, 450));
+    frames[index - 1].classList.remove("show-frame");
+    frames[index].classList.add("show-frame");
+    await new Promise((resolve) => setTimeout(resolve, 450));
   }
 }
 
 async function drawFortune() {
-  if (document.querySelector('#drawFortune').disabled) return;
-  if (!fortunes.length) return toast('Chưa tải được các quẻ đầu năm.');
-  $('.fortune-center').scrollIntoView({ block: 'center', behavior: 'instant' });
-  const button = $('#drawFortune'); const tube = $('.fortune-tube'); button.disabled = true; tube.classList.add('shaking'); audioManager.playSfx('shake', true); $('#fortuneHint').textContent = 'Ống xăm đang tìm quẻ dành cho bạn...';
+  if (document.querySelector("#drawFortune").disabled) return;
+  if (!fortunes.length) return toast("Chưa tải được các quẻ đầu năm.");
+  $(".fortune-center").scrollIntoView({ block: "center", behavior: "instant" });
+  const button = $("#drawFortune");
+  const tube = $(".fortune-tube");
+  button.disabled = true;
+  tube.classList.add("shaking");
+  audioManager.playSfx("shake", true);
+  $("#fortuneHint").textContent = "Ống xăm đang tìm quẻ dành cho bạn...";
   try {
-    await new Promise(resolve => setTimeout(resolve, 2800));
-    tube.classList.remove('shaking'); audioManager.stopSfx('shake');
+    await new Promise((resolve) => setTimeout(resolve, 2800));
+    tube.classList.remove("shaking");
+    audioManager.stopSfx("shake");
     const chosen = fortunes[Math.floor(Math.random() * fortunes.length)];
     const [outcome] = await Promise.allSettled([
-      api('/api/draw/fortune', { method: 'POST', body: JSON.stringify({ id: chosen.id }) }),
-      playFortuneFall(tube)
+      api("/api/draw/fortune", {
+        method: "POST",
+        body: JSON.stringify({ id: chosen.id }),
+      }),
+      playFortuneFall(tube),
     ]);
-    if (outcome.status === 'rejected') throw outcome.reason;
+    if (outcome.status === "rejected") throw outcome.reason;
     const result = outcome.value;
     latestResult = `${result.title}: ${result.text}`;
-    openModal(`<p class="eyebrow">${escapeHTML(result.category)} · LÁ QUẺ ĐẦU NĂM</p><div class="fortune-symbol">${escapeHTML(result.icon)}</div><h3 id="modalTitle" class="modal-title">${escapeHTML(result.title)}</h3><p class="modal-message">${escapeHTML(result.text)}</p>`);
+    openModal(
+      `<p class="eyebrow">${escapeHTML(result.category)} · LÁ QUẺ ĐẦU NĂM</p><div class="fortune-symbol">${escapeHTML(result.icon)}</div><h3 id="modalTitle" class="modal-title">${escapeHTML(result.title)}</h3><p class="modal-message">${escapeHTML(result.text)}</p>`,
+    );
     await loadHistory();
-    $('#fortuneHint').textContent = 'Quẻ đã mở, chúc bạn một năm hanh thông.';
-  } catch (error) { toast(error.message); $('#fortuneHint').textContent = 'Chưa mở được quẻ, bạn thử lại nhé.'; }
-  finally { tube.querySelector('.show-frame')?.classList.remove('show-frame'); tube.classList.remove('shaking'); audioManager.stopSfx('shake'); button.disabled = false; }
+    $("#fortuneHint").textContent = "Quẻ đã mở, chúc bạn một năm hanh thông.";
+  } catch (error) {
+    toast(error.message);
+    $("#fortuneHint").textContent = "Chưa mở được quẻ, bạn thử lại nhé.";
+  } finally {
+    tube.querySelector(".show-frame")?.classList.remove("show-frame");
+    tube.classList.remove("shaking");
+    audioManager.stopSfx("shake");
+    button.disabled = false;
+  }
 }
 
-function startHistoryTimer() { clearInterval(historyTimer); if (document.querySelector('.history-carousel:is(:hover, :focus-within)')) return; if ($$('.history-item', $('#historyList')).length > 1) historyTimer = setInterval(() => showHistorySlide(historyIndex + 1, false), 6000); }
-function showHistorySlide(index, restart = true) { const list = $('#historyList'); const slides = $$('.history-item', list); if (!slides.length) return; historyIndex = (index + slides.length) % slides.length; list.style.transform = `translateX(-${historyIndex * 100}%)`; $$('#historyDots button').forEach((dot, i) => { dot.classList.toggle('active', i === historyIndex); slides[i].classList.toggle('is-current', i === historyIndex); dot.setAttribute('aria-current', String(i === historyIndex)); }); if (restart) startHistoryTimer(); }
-function setupHistory() { const list = $('#historyList'); const dots = $('#historyDots'); const slides = $$('.history-item', list); historyIndex = 0; document.querySelectorAll('.history-arrow').forEach(button => button.disabled = slides.length < 2); dots.innerHTML = slides.map((_, i) => `<button type="button" class="${i === 0 ? 'active' : ''}" aria-label="Xem dấu ấn ${i + 1}" aria-current="${i === 0}"></button>`).join(''); $$('#historyDots button').forEach((dot, i) => { dot.onclick = () => showHistorySlide(i); }); $('#historyPrev').onclick = () => showHistorySlide(historyIndex - 1); $('#historyNext').onclick = () => showHistorySlide(historyIndex + 1); const viewport = $('.history-carousel'); viewport.onmouseenter = () => clearInterval(historyTimer); viewport.onmouseleave = startHistoryTimer; viewport.onfocusin = () => clearInterval(historyTimer); viewport.onfocusout = event => { if (!viewport.contains(event.relatedTarget)) startHistoryTimer(); }; showHistorySlide(0, false); startHistoryTimer(); }
-async function loadHistory() { const items = await api('/api/history'); $('#historyList').innerHTML = items.length ? items.map(item => { const isLixi = item.type === 'lixi'; const actor = item.user_name || item.user_email || (item.user_provider ? `Tài khoản ${item.user_provider}` : 'Người chơi'); const action = isLixi ? 'vừa nhận lì xì' : 'vừa gieo quẻ'; const date = new Date(`${item.created_at}Z`).toLocaleString('vi-VN'); return `<article class="history-item"><span class="history-icon" aria-hidden="true">${isLixi ? '✿' : '☯'}</span><div class="history-copy"><b>${escapeHTML(actor)} ${action}</b><small><span>${escapeHTML(item.item_title)}</span><span class="history-time">${date}</span></small>${item.blessing ? `<p class="history-blessing">“${escapeHTML(item.blessing)}”</p>` : ''}</div><span class="history-value" aria-label="${isLixi ? 'Số tiền' : 'Kết quả'}">${isLixi ? money(item.item_value) : escapeHTML(item.item_value)}</span></article>`; }).join('') : '<div class="empty-history">Chưa có dấu ấn nào. Hãy rút lì xì hoặc gieo quẻ nhé.</div>'; setupHistory(); }
+function startHistoryTimer() {
+  clearInterval(historyTimer);
+  if (document.querySelector(".history-carousel:is(:hover, :focus-within)"))
+    return;
+  if ($$(".history-item", $("#historyList")).length > 1)
+    historyTimer = setInterval(
+      () => showHistorySlide(historyIndex + 1, false),
+      6000,
+    );
+}
+function showHistorySlide(index, restart = true) {
+  const list = $("#historyList");
+  const slides = $$(".history-item", list);
+  if (!slides.length) return;
+  historyIndex = (index + slides.length) % slides.length;
+  list.style.transform = `translateX(-${historyIndex * 100}%)`;
+  $$("#historyDots button").forEach((dot, i) => {
+    dot.classList.toggle("active", i === historyIndex);
+    slides[i].classList.toggle("is-current", i === historyIndex);
+    dot.setAttribute("aria-current", String(i === historyIndex));
+  });
+  if (restart) startHistoryTimer();
+}
+function setupHistory() {
+  const list = $("#historyList");
+  const dots = $("#historyDots");
+  const slides = $$(".history-item", list);
+  historyIndex = 0;
+  document
+    .querySelectorAll(".history-arrow")
+    .forEach((button) => (button.disabled = slides.length < 2));
+  dots.innerHTML = slides
+    .map(
+      (_, i) =>
+        `<button type="button" class="${i === 0 ? "active" : ""}" aria-label="Xem dấu ấn ${i + 1}" aria-current="${i === 0}"></button>`,
+    )
+    .join("");
+  $$("#historyDots button").forEach((dot, i) => {
+    dot.onclick = () => showHistorySlide(i);
+  });
+  $("#historyPrev").onclick = () => showHistorySlide(historyIndex - 1);
+  $("#historyNext").onclick = () => showHistorySlide(historyIndex + 1);
+  const viewport = $(".history-carousel");
+  viewport.onmouseenter = () => clearInterval(historyTimer);
+  viewport.onmouseleave = startHistoryTimer;
+  viewport.onfocusin = () => clearInterval(historyTimer);
+  viewport.onfocusout = (event) => {
+    if (!viewport.contains(event.relatedTarget)) startHistoryTimer();
+  };
+  showHistorySlide(0, false);
+  startHistoryTimer();
+}
+async function loadHistory() {
+  const items = await api("/api/history");
+  $("#historyList").innerHTML = items.length
+    ? items
+        .map((item) => {
+          const isLixi = item.type === "lixi";
+          const actor =
+            item.user_name ||
+            item.user_email ||
+            (item.user_provider
+              ? `Tài khoản ${item.user_provider}`
+              : "Người chơi");
+          const action = isLixi ? "vừa nhận lì xì" : "vừa gieo quẻ";
+          const date = new Date(`${item.created_at}Z`).toLocaleString("vi-VN");
+          return `<article class="history-item"><span class="history-icon" aria-hidden="true">${isLixi ? "✿" : "☯"}</span><div class="history-copy"><b>${escapeHTML(actor)} ${action}</b><small><span>${escapeHTML(item.item_title)}</span><span class="history-time">${date}</span></small>${item.blessing ? `<p class="history-blessing">“${escapeHTML(item.blessing)}”</p>` : ""}</div><span class="history-value" aria-label="${isLixi ? "Số tiền" : "Kết quả"}">${isLixi ? money(item.item_value) : escapeHTML(item.item_value)}</span></article>`;
+        })
+        .join("")
+    : '<div class="empty-history">Chưa có dấu ấn nào. Hãy rút lì xì hoặc gieo quẻ nhé.</div>';
+  setupHistory();
+}
 
-function activateTab(tab) { $$('.mode-tab').forEach(item => { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); }); $$('.tab-panel').forEach(panel => { panel.classList.remove('active'); panel.hidden = true; }); tab.classList.add('active'); tab.setAttribute('aria-selected', 'true'); const panel = $(`#${tab.dataset.tab}Panel`); panel.classList.add('active'); panel.hidden = false; }
-function setupTabs() { $$('.mode-tab').forEach(tab => tab.addEventListener('click', () => activateTab(tab))); }
-const menuButton = $('.mobile-menu');
+function activateTab(tab) {
+  $$(".mode-tab").forEach((item) => {
+    item.classList.remove("active");
+    item.setAttribute("aria-selected", "false");
+  });
+  $$(".tab-panel").forEach((panel) => {
+    panel.classList.remove("active");
+    panel.hidden = true;
+  });
+  tab.classList.add("active");
+  tab.setAttribute("aria-selected", "true");
+  const panel = $(`#${tab.dataset.tab}Panel`);
+  panel.classList.add("active");
+  panel.hidden = false;
+}
+function setupTabs() {
+  $$(".mode-tab").forEach((tab) =>
+    tab.addEventListener("click", () => activateTab(tab)),
+  );
+}
+const menuButton = $(".mobile-menu");
 function setMenuOpen(open) {
-  menuButton.setAttribute('aria-expanded', String(open));
-  menuButton.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
-  menuButton.textContent = open ? '×' : '☰';
-  $('.main-nav').classList.toggle('is-open', open);
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
+  menuButton.textContent = open ? "×" : "☰";
+  $(".main-nav").classList.toggle("is-open", open);
 }
 function closeMobileMenu() {
-  if (menuButton.getAttribute('aria-expanded') === 'true') setMenuOpen(false);
+  if (menuButton.getAttribute("aria-expanded") === "true") setMenuOpen(false);
 }
-function openFortuneLink(event) { event.preventDefault(); activateTab($('#fortuneTab')); closeMobileMenu(); history.replaceState(null, '', '#fortunePanel'); $('#play').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-function setupCanvas() { const canvas = $('#festiveCanvas'); const context = canvas.getContext('2d'); let particles = []; const resize = () => { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }; const seed = () => { particles = Array.from({ length: 24 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, size: 2 + Math.random() * 3, speed: .15 + Math.random() * .4, drift: Math.random() * 2 - 1, color: Math.random() > .5 ? '#d9a84e' : '#d77864', angle: Math.random() * 6 })); }; const draw = () => { context.clearRect(0, 0, innerWidth, innerHeight); particles.forEach(p => { p.y += p.speed; p.x += Math.sin(p.angle) * .2 + p.drift * .05; p.angle += .01; if (p.y > innerHeight + 8) p.y = -8; context.save(); context.translate(p.x, p.y); context.rotate(p.angle); context.fillStyle = p.color; context.globalAlpha = .45; context.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); context.restore(); }); requestAnimationFrame(draw); }; resize(); seed(); addEventListener('resize', () => { resize(); seed(); }); draw(); }
+function openFortuneLink(event) {
+  event.preventDefault();
+  activateTab($("#fortuneTab"));
+  closeMobileMenu();
+  history.replaceState(null, "", "#fortunePanel");
+  $("#play").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function setupCanvas() {
+  const canvas = $("#festiveCanvas");
+  const context = canvas.getContext("2d");
+  let particles = [];
+  const resize = () => {
+    canvas.width = innerWidth * devicePixelRatio;
+    canvas.height = innerHeight * devicePixelRatio;
+    context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  };
+  const seed = () => {
+    particles = Array.from({ length: 24 }, () => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      size: 2 + Math.random() * 3,
+      speed: 0.15 + Math.random() * 0.4,
+      drift: Math.random() * 2 - 1,
+      color: Math.random() > 0.5 ? "#d9a84e" : "#d77864",
+      angle: Math.random() * 6,
+    }));
+  };
+  const draw = () => {
+    context.clearRect(0, 0, innerWidth, innerHeight);
+    particles.forEach((p) => {
+      p.y += p.speed;
+      p.x += Math.sin(p.angle) * 0.2 + p.drift * 0.05;
+      p.angle += 0.01;
+      if (p.y > innerHeight + 8) p.y = -8;
+      context.save();
+      context.translate(p.x, p.y);
+      context.rotate(p.angle);
+      context.fillStyle = p.color;
+      context.globalAlpha = 0.45;
+      context.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      context.restore();
+    });
+    requestAnimationFrame(draw);
+  };
+  resize();
+  seed();
+  addEventListener("resize", () => {
+    resize();
+    seed();
+  });
+  draw();
+}
 function resultCanvas() {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = 1200;
-  const ctx = canvas.getContext('2d');
-  const font = '32px Arial';
+  const ctx = canvas.getContext("2d");
+  const font = "32px Arial";
   ctx.font = font;
   const lines = [];
   for (const word of (rewardShare?.message || latestResult).split(/\s+/)) {
-    const next = [lines.at(-1), word].filter(Boolean).join(' ');
+    const next = [lines.at(-1), word].filter(Boolean).join(" ");
     if (!lines.length || ctx.measureText(next).width > 990) lines.push(word);
     else lines[lines.length - 1] = next;
   }
   canvas.height = Math.max(760, 530 + lines.length * 48);
-  ctx.fillStyle = '#741c2b';
+  ctx.fillStyle = "#741c2b";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#f0d28a';
+  ctx.strokeStyle = "#f0d28a";
   ctx.lineWidth = 3;
   ctx.strokeRect(30, 30, 1140, canvas.height - 60);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f0d28a';
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f0d28a";
   ctx.font = '600 32px "Noto Serif", "Times New Roman", serif';
-  ctx.fillText('✿  LỘC ĐẦU XUÂN  ✿', 600, 133);
-  ctx.font = 'bold 84px Georgia';
+  ctx.fillText("✿  LỘC ĐẦU XUÂN  ✿", 600, 133);
+  ctx.font = "bold 84px Georgia";
   if (rewardShare) ctx.fillText(money(rewardShare.amount), 600, 275, 1000);
-  ctx.fillStyle = '#fff8eb';
+  ctx.fillStyle = "#fff8eb";
   ctx.font = '600 48px "Noto Serif", "Times New Roman", serif';
-  ctx.fillText(rewardShare?.title || 'Lời chúc dành cho bạn', 600, rewardShare ? 365 : 265, 1000);
+  ctx.fillText(
+    rewardShare?.title || "Lời chúc dành cho bạn",
+    600,
+    rewardShare ? 365 : 265,
+    1000,
+  );
   ctx.font = font;
-  lines.forEach((line, i) => ctx.fillText(line, 600, (rewardShare ? 470 : 380) + i * 48, 1000));
+  lines.forEach((line, i) =>
+    ctx.fillText(line, 600, (rewardShare ? 470 : 380) + i * 48, 1000),
+  );
   return canvas;
 }
 
 function storyCanvas() {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   const paper = ctx.createLinearGradient(0, 0, 0, 1920);
-  paper.addColorStop(0, '#4e1121');
-  paper.addColorStop(.5, '#921e30');
-  paper.addColorStop(1, '#520f20');
+  paper.addColorStop(0, "#4e1121");
+  paper.addColorStop(0.5, "#921e30");
+  paper.addColorStop(1, "#520f20");
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1080, 1920);
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f5d391';
-  ctx.font = 'bold 40px Georgia';
-  ctx.fillText('ĐINH MÙI 2027', 540, 350);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f5d391";
+  ctx.font = "bold 40px Georgia";
+  ctx.fillText("ĐINH MÙI 2027", 540, 350);
   const card = resultCanvas();
   const scale = Math.min(1020 / card.width, 1050 / card.height);
   const w = card.width * scale;
   const h = card.height * scale;
   ctx.drawImage(card, (1080 - w) / 2, (1920 - h) / 2, w, h);
-  ctx.font = 'italic 46px Georgia';
-  ctx.fillText('Gieo lành, đón lộc.', 540, 1570);
+  ctx.font = "italic 46px Georgia";
+  ctx.fillText("Gieo lành, đón lộc.", 540, 1570);
   return canvas;
 }
 
 function saveCard(canvas, name) {
-  const link = document.createElement('a');
+  const link = document.createElement("a");
   link.download = name;
-  link.href = canvas.toDataURL('image/png');
+  link.href = canvas.toDataURL("image/png");
   link.click();
 }
 
 function downloadResult() {
-  saveCard(resultCanvas(), 'loc-dau-xuan.png');
+  saveCard(resultCanvas(), "loc-dau-xuan.png");
 }
 
-const testShare = new URLSearchParams(location.search).has('test-share');
+const testShare = new URLSearchParams(location.search).has("test-share");
 
 function previewStory() {
-  const dialog = $('#desktopShare');
+  const dialog = $("#desktopShare");
   const canvas = storyCanvas();
-  $('#previewTitle').textContent = 'Tin Facebook' + (testShare ? ' · Bản thử' : '');
-  $('#previewImage').replaceChildren(canvas);
-  $('#previewHelp').textContent = 'Ảnh sẽ được tải xuống. Trong Facebook, chọn Tạo tin → Tạo tin ảnh.';
-  const save = () => saveCard(canvas, 'tin-loc-dau-xuan.png');
-  $('#savePreview').onclick = save;
-  $('#sendPreview').textContent = 'Tải ảnh và tạo Tin ↗';
-  $('#sendPreview').onclick = () => {
+  $("#previewTitle").textContent =
+    "Tin Facebook" + (testShare ? " · Bản thử" : "");
+  $("#previewImage").replaceChildren(canvas);
+  $("#previewHelp").textContent =
+    "Ảnh sẽ được tải xuống. Trong Facebook, chọn Tạo tin → Tạo tin ảnh.";
+  const save = () => saveCard(canvas, "tin-loc-dau-xuan.png");
+  $("#savePreview").onclick = save;
+  $("#sendPreview").textContent = "Tải ảnh và tạo Tin ↗";
+  $("#sendPreview").onclick = () => {
     save();
-    window.open('https://www.facebook.com/stories/create/', '_blank', 'noopener,noreferrer');
+    window.open(
+      "https://www.facebook.com/stories/create/",
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
-  const native = $('#nativeShare');
-  native.hidden = !(navigator.share && navigator.canShare && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const native = $("#nativeShare");
+  native.hidden = !(
+    navigator.share &&
+    navigator.canShare &&
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  );
   native.onclick = async () => {
     native.disabled = true;
     try {
-      const blob = await new Promise(resolve => canvas.toBlob(resolve));
-      if (!blob) throw Error('PNG');
-      const files = [new File([blob], 'loc-dau-xuan.png', {type: 'image/png'})];
-      if (!navigator.canShare({files})) throw Error('PNG');
-      await navigator.share({files});
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve));
+      if (!blob) throw Error("PNG");
+      const files = [
+        new File([blob], "loc-dau-xuan.png", { type: "image/png" }),
+      ];
+      if (!navigator.canShare({ files })) throw Error("PNG");
+      await navigator.share({ files });
     } catch (error) {
-      if (error.name !== 'AbortError') $('#previewHelp').textContent = 'Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên Facebook.';
-    } finally { native.disabled = false; }
+      if (error.name !== "AbortError")
+        $("#previewHelp").textContent =
+          "Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên Facebook.";
+    } finally {
+      native.disabled = false;
+    }
   };
   dialog.showModal();
 }
 
 function sharePost() {
   if (!rewardShare) return;
-  const page = new URL(appPath('/share/reward/' + rewardShare.id), shareOrigin || location.origin);
-  const note = $('#shareNote');
-  if (/^(localhost$|127\.|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(page.hostname) || page.hostname.endsWith('.local')) {
-    const preview = document.createElement('a');
+  const page = new URL(
+    appPath("/share/reward/" + rewardShare.id),
+    shareOrigin || location.origin,
+  );
+  const note = $("#shareNote");
+  if (
+    /^(localhost$|127\.|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(
+      page.hostname,
+    ) ||
+    page.hostname.endsWith(".local")
+  ) {
+    const preview = document.createElement("a");
     preview.href = page.href;
-    preview.target = '_blank';
-    preview.rel = 'noopener';
-    preview.textContent = 'Xem trước thiệp';
-    note.replaceChildren('Facebook cần liên kết công khai để chia sẻ. ', preview);
+    preview.target = "_blank";
+    preview.rel = "noopener";
+    preview.textContent = "Xem trước thiệp";
+    note.replaceChildren(
+      "Facebook cần liên kết công khai để chia sẻ. ",
+      preview,
+    );
     note.hidden = false;
     return;
   }
-  const share = new URL('https://www.facebook.com/sharer/sharer.php');
-  share.searchParams.set('u', page.href);
-  window.open(share.href, '_blank', 'noopener,noreferrer,width=680,height=640');
+  const share = new URL("https://www.facebook.com/sharer/sharer.php");
+  share.searchParams.set("u", page.href);
+  window.open(share.href, "_blank", "noopener,noreferrer,width=680,height=640");
 }
 
-$('#shareStory').addEventListener('click', previewStory);
-$('#shareFacebook').addEventListener('click', sharePost);
+$("#shareStory").addEventListener("click", previewStory);
+$("#shareFacebook").addEventListener("click", sharePost);
 if (testShare) {
-  const sample = { id: 'sample', amount: 50000, title: 'Lộc đầu xuân · Bản thử', message: 'Chúc bạn năm mới bình an, vạn sự như ý!' };
-  openModal(`<p class="eyebrow">Thử chia sẻ · Không tính lượt</p>
+  const sample = {
+    id: "sample",
+    amount: 50000,
+    title: "Lộc đầu xuân · Bản thử",
+    message: "Chúc bạn năm mới bình an, vạn sự như ý!",
+  };
+  openModal(
+    `<p class="eyebrow">Thử chia sẻ · Không tính lượt</p>
     <div class="modal-amount">${money(sample.amount)}</div>
     <h3 class="modal-title" id="modalTitle">${sample.title}</h3>
     <p class="modal-message">${sample.message}</p>
-    <p id="shareNote" hidden></p>`, sample);
+    <p id="shareNote" hidden></p>`,
+    sample,
+  );
 }
-async function init() { updateSoundButton(); setupTabs(); setupBlessingGate(); setupCanvas(); makeEnvelopes(); await Promise.all([checkSession(), api('/api/fortunes').then(items => { fortunes = items; }), loadHistory()]); if (location.hash === '#fortunePanel') { activateTab($('#fortuneTab')); $('#play').scrollIntoView({ block: 'start' }); } }
-$$('a[href="#fortunePanel"]').forEach(link => link.addEventListener('click', openFortuneLink));
-$$('.main-nav a').forEach(link => link.addEventListener('click', closeMobileMenu));
-$$('a[href="#play"]').forEach(link => link.addEventListener('click', () => activateTab($('#lixiTab'))));
-const springWish = $('.spring-wish');
+async function init() {
+  updateSoundButton();
+  setupTabs();
+  setupBlessingGate();
+  setupCanvas();
+  makeEnvelopes();
+  await Promise.all([
+    checkSession(),
+    api("/api/fortunes").then((items) => {
+      fortunes = items;
+    }),
+    loadHistory(),
+  ]);
+  if (location.hash === "#fortunePanel") {
+    activateTab($("#fortuneTab"));
+    $("#play").scrollIntoView({ block: "start" });
+  }
+}
+$$('a[href="#fortunePanel"]').forEach((link) =>
+  link.addEventListener("click", openFortuneLink),
+);
+$$(".main-nav a").forEach((link) =>
+  link.addEventListener("click", closeMobileMenu),
+);
+$$('a[href="#play"]').forEach((link) =>
+  link.addEventListener("click", () => activateTab($("#lixiTab"))),
+);
+const springWish = $(".spring-wish");
 const defaultWish = [...springWish.childNodes];
 function previewWish() {
-  const choice = $('.wish-tags button:hover') || $('.wish-tags button:focus-visible') || $('.wish-tags .is-selected');
+  const choice =
+    $(".wish-tags button:hover") ||
+    $(".wish-tags button:focus-visible") ||
+    $(".wish-tags .is-selected");
   if (choice) springWish.textContent = choice.dataset.wish;
   else springWish.replaceChildren(...defaultWish);
 }
-$$('.wish-tags button').forEach(button => {
-  for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+$$(".wish-tags button").forEach((button) => {
+  for (const event of ["pointerenter", "pointerleave", "focus", "blur"]) {
     button.addEventListener(event, () => requestAnimationFrame(previewWish));
   }
 });
-$('#heroEnvelopeGrid').addEventListener('click', event => {
-  const card = event.target.closest('[data-envelope]');
+$("#heroEnvelopeGrid").addEventListener("click", (event) => {
+  const card = event.target.closest("[data-envelope]");
   if (!card) return;
-  activateTab($('#lixiTab'));
+  activateTab($("#lixiTab"));
   selectEnvelope(card.dataset.envelope);
   previewWish();
-  $('#play').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $("#play").scrollIntoView({ behavior: "smooth", block: "start" });
 });
-$('#envelopeGrid').addEventListener('click', async event => {
-  const card = event.target.closest('.mini-envelope');
-  if (!card || $('.mini-envelope.opened') || !(await requireLogin()) || $('#blessingGate').open) return;
-  $$('.mini-envelope').forEach(item => {
-    item.classList.toggle('is-selected', item === card);
-    item.setAttribute('aria-pressed', String(item === card));
+$("#envelopeGrid").addEventListener("click", async (event) => {
+  const card = event.target.closest(".mini-envelope");
+  if (
+    !card ||
+    $(".mini-envelope.opened") ||
+    !(await requireLogin()) ||
+    $("#blessingGate").open
+  )
+    return;
+  $$(".mini-envelope").forEach((item) => {
+    item.classList.toggle("is-selected", item === card);
+    item.setAttribute("aria-pressed", String(item === card));
   });
-  $('#selectionStatus').textContent = 'Bạn đã chọn bao ' + $('b', card).textContent;
-  $('#wishPacket').textContent = '✦  Phong bao ' + $('b', card).textContent + '  ✦';
-  $('#blessingStatus').textContent = '';
-  $('#blessingGate').showModal();
+  $("#selectionStatus").textContent =
+    "Bạn đã chọn bao " + $("b", card).textContent;
+  $("#wishPacket").textContent =
+    "✦  Phong bao " + $("b", card).textContent + "  ✦";
+  $("#blessingStatus").textContent = "";
+  $("#blessingGate").showModal();
 });
-$('#drawFortune').addEventListener('click', async () => { if (await requireLogin()) drawFortune(); });
-$('#closeModal').addEventListener('click', closeModal); $('#resultModal').addEventListener('click', event => { if (event.target.id === 'resultModal') closeModal(); });
-$('#copyResult').addEventListener('click', async () => { try { await navigator.clipboard.writeText(latestResult); toast('Đã copy lời chúc'); } catch { toast('Trình duyệt không cho phép copy'); } });
-$('#downloadResult').addEventListener('click', downloadResult);
-$('#clearHistory').addEventListener('click', async event => {
+$("#drawFortune").addEventListener("click", async () => {
+  if (await requireLogin()) drawFortune();
+});
+$("#closeModal").addEventListener("click", closeModal);
+$("#resultModal").addEventListener("click", (event) => {
+  if (event.target.id === "resultModal") closeModal();
+});
+$("#copyResult").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(latestResult);
+    toast("Đã copy lời chúc");
+  } catch {
+    toast("Trình duyệt không cho phép copy");
+  }
+});
+$("#downloadResult").addEventListener("click", downloadResult);
+$("#clearHistory").addEventListener("click", async (event) => {
   const button = event.currentTarget;
-  button.classList.add('is-loading');
+  button.classList.add("is-loading");
   button.disabled = true;
-  try { await loadHistory(); }
-  catch (error) { toast(error.message); }
-  finally { button.classList.remove('is-loading'); button.disabled = false; }
+  try {
+    await loadHistory();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.classList.remove("is-loading");
+    button.disabled = false;
+  }
 });
-$('#soundToggle').addEventListener('click', () => { soundOn = !soundOn; updateSoundButton(); if (soundOn) audioManager.playBgm(); else { audioManager.pauseBgm(); audioManager.stopSfx('shake'); } toast(soundOn ? 'Đã bật nhạc và hiệu ứng' : 'Đã tắt âm thanh'); });
-menuButton.addEventListener('click', () => setMenuOpen(menuButton.getAttribute('aria-expanded') !== 'true'));
-document.addEventListener('click', event => {
-  if (!event.target.closest('.main-nav, .mobile-menu')) closeMobileMenu();
+$("#soundToggle").addEventListener("click", () => {
+  soundOn = !soundOn;
+  updateSoundButton();
+  if (soundOn) audioManager.playBgm();
+  else {
+    audioManager.pauseBgm();
+    audioManager.stopSfx("shake");
+  }
+  toast(soundOn ? "Đã bật nhạc và hiệu ứng" : "Đã tắt âm thanh");
 });
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !$('#resultModal').hidden) closeModal();
-  if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+menuButton.addEventListener("click", () =>
+  setMenuOpen(menuButton.getAttribute("aria-expanded") !== "true"),
+);
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".main-nav, .mobile-menu")) closeMobileMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("#resultModal").hidden) closeModal();
+  if (
+    event.key === "Escape" &&
+    menuButton.getAttribute("aria-expanded") === "true"
+  ) {
     closeMobileMenu();
     menuButton.focus();
   }
 });
-matchMedia('(max-width: 860px)').addEventListener('change', closeMobileMenu);
-init().catch(error => { console.error(error); toast(error.message || 'Không thể tải trang'); });
+matchMedia("(max-width: 860px)").addEventListener("change", closeMobileMenu);
+init().catch((error) => {
+  console.error(error);
+  toast(error.message || "Không thể tải trang");
+});
