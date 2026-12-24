@@ -121,7 +121,24 @@ async function loadDashboard(addedKind) {
     renderItems(kind, addedKind === kind ? Infinity : itemPages[kind]);
   }
   renderDraws();
+  await loadPayouts();
 }
+
+async function loadPayouts() {
+  try {
+    const rows = await api('/api/admin/payouts');
+    $('#payoutError').textContent = '';
+    $('#payoutsTable').innerHTML = rows.map(row => `<tr>
+      <td>${escapeHTML(row.name || row.email || 'Người chơi')}<br><small>Lượt #${Number(row.id)}</small></td>
+      <td>${Number(row.item_value).toLocaleString('vi-VN')} ₫</td>
+      <td>${escapeHTML(row.bank)}</td><td>${escapeHTML(row.account)}</td><td>${escapeHTML(row.holder)}</td>
+      <td>${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}<br><small>${escapeHTML(row.reference || '')}</small></td>
+      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
+    </tr>`).join('') || '<tr><td colspan="7">Chưa có yêu cầu nhận tiền.</td></tr>';
+    labelRows('#payoutsTable');
+  } catch (error) { $('#payoutError').textContent = error.message; }
+}
+$('#refreshPayouts').onclick = loadPayouts;
 
 async function boot() {
   const me = await api('/api/admin/me');
@@ -199,6 +216,18 @@ $('#dashboardView').onclick = async event => {
   if (!button || saving) return;
   const {edit, id} = button.dataset;
   if (edit) return editItem(edit, id);
+  if (button.matches('.mark-paid')) {
+    const reference = prompt('Chỉ xác nhận sau khi đã chuyển khoản thành công. Nhập mã giao dịch ngân hàng:');
+    if (!reference) return;
+    saving = button.disabled = true;
+    try {
+      await api('/api/admin/payouts/' + id + '/paid', {method:'POST', body:JSON.stringify({reference})});
+      await loadPayouts();
+      toast('Đã ghi nhận chuyển khoản');
+    } catch (error) { toast(error.message); }
+    finally { saving = button.disabled = false; }
+    return;
+  }
   if (button.matches('.unlock-draw')) {
     button.disabled = saving = true;
     try { await api('/api/admin/draws/' + id + '/unlock', {method:'POST'}); toast('Người chơi đã được mở thêm một lượt'); await loadDashboard(); }

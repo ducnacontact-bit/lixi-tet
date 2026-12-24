@@ -9,16 +9,16 @@ export function checkConfig() {
   }
 }
 
-export async function rpc(op, p = {}) {
+export async function rpc(op, p = {}, functionName = 'lixi_api') {
   checkConfig();
   const headers = { apikey: key, 'Content-Type': 'application/json' };
   if (key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + key;
-  const response = await fetch(new URL('/rest/v1/rpc/lixi_api', process.env.SUPABASE_URL), {
+  const response = await fetch(new URL('/rest/v1/rpc/' + functionName, process.env.SUPABASE_URL), {
     method: 'POST', headers, body: JSON.stringify({ op, p }), redirect: 'error',
     signal: AbortSignal.timeout(op === 'import' ? 60000 : 15000)
   });
   const data = await response.json();
-  if (!response.ok) throw Error('Supabase ' + op + ': HTTP ' + response.status + ' ' + (data?.code || ''));
+  if (!response.ok) throw Object.assign(Error(data.message || 'Supabase request failed'), {details:data.details, hint:data.hint, code:data.code});
   return data;
 }
 

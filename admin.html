@@ -92,6 +92,12 @@
         </nav>
       </section>
 
+      <section class="panel">
+        <div class="panel-heading"><div><p class="section-kicker">CHUYỂN KHOẢN THỦ CÔNG</p><h2>Yêu cầu nhận tiền</h2></div><button class="button ghost" id="refreshPayouts">Làm mới</button></div>
+        <p>Chuyển đúng số tiền bên dưới bằng ứng dụng ngân hàng, sau đó xác nhận với mã giao dịch.</p>
+        <div class="table-wrap"><table><thead><tr><th>Người nhận</th><th>Số tiền</th><th>Ngân hàng</th><th>Số tài khoản</th><th>Chủ tài khoản</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="payoutsTable"></tbody></table></div>
+        <p id="payoutError" role="status"></p>
+      </section>
       <section class="panel activity-panel">
         <div class="panel-heading">
           <div>
@@ -121,6 +127,6 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/lixi-tet/admin.js?v=20261224-7" onerror="this.onerror=null;this.src='/admin.js?v=20261224-7'"></script>
+  <script src="/lixi-tet/admin.js?v=20261225-8" onerror="this.onerror=null;this.src='/admin.js?v=20261225-8'"></script>
 </body>
 </html>

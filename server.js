@@ -7,6 +7,7 @@ import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 import {enabled, rpc, checkConfig, SupabaseStore} from './supabase.js';
+import payouts from './payouts.js';
 
 if (process.env.VERCEL && !enabled) throw Error('Set DB_DRIVER=supabase on Vercel');
 if (enabled) {
@@ -172,6 +173,26 @@ app.post('/api/draw/fortune', requireUser, route(async (req,res) => {
   if (fortune.error === 'limit') return res.status(429).json({message:'Đã đạt 15 lượt gieo quẻ trong một giờ.'});
   if (fortune.error === 'missing') return res.status(404).json({message:'Không tìm thấy quẻ.'});
   res.json(fortune);
+}));
+
+app.get('/api/payouts', requireUser, route(async (req,res) => res.json(await payouts('mine',{user:req.session.user.id}))));
+app.post('/api/payouts/:id', requireUser, route(async (req,res) => {
+  const id = Number(req.params.id);
+  const bank = String(req.body.bank || '').trim();
+  const account = String(req.body.account || '').trim();
+  const holder = String(req.body.holder || '').trim();
+  if (!Number.isSafeInteger(id) || id < 1 || bank.length < 2 || bank.length > 100 || !/^[0-9]{5,30}$/.test(account) || holder.length < 2 || holder.length > 100)
+    return res.status(400).json({message:'Nhập tên ngân hàng, số tài khoản (5–30 chữ số) và tên chủ tài khoản hợp lệ.'});
+  if (!await payouts('submit',{id,user:req.session.user.id,bank,account,holder})) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
+  res.json({ok:true});
+}));
+app.get('/api/admin/payouts', requireAdmin, route(async (req,res) => res.json(await payouts('list'))));
+app.post('/api/admin/payouts/:id/paid', requireAdmin, route(async (req,res) => {
+  const id = Number(req.params.id);
+  const reference = String(req.body.reference || '').trim();
+  if (!Number.isSafeInteger(id) || id < 1 || reference.length < 3 || reference.length > 120) return res.status(400).json({message:'Nhập mã giao dịch chuyển khoản (3–120 ký tự).'});
+  if (!await payouts('paid',{id,reference})) return res.status(409).json({message:'Yêu cầu không còn chờ thanh toán. Hãy tải lại danh sách.'});
+  res.json({ok:true});
 }));
 
 app.post('/api/admin/login', (req, res) => {

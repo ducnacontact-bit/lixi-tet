@@ -301,6 +301,14 @@ async function drawReward(card, blessing) {
 function openModal(content, reward = null) {
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
+  if (reward) {
+    const claim = document.createElement('button');
+    claim.type = 'button';
+    claim.className = 'outline-button';
+    claim.textContent = 'Gửi thông tin nhận tiền';
+    claim.onclick = showPayouts;
+    $("#modalContent").append(claim);
+  }
   $("#resultModal").classList.toggle("reward-result", Boolean(reward));
   $("#copyResult").hidden = Boolean(reward);
   $("#shareStory").hidden = !reward;
@@ -881,6 +889,42 @@ document.addEventListener("keydown", (event) => {
   }
 });
 matchMedia("(max-width: 860px)").addEventListener("change", closeMobileMenu);
+async function showPayouts() {
+  if (!await requireLogin()) return;
+  const dialog = $('#payoutDialog');
+  $('#payoutList').textContent = 'Đang tải lì xì của bạn…';
+  if (!dialog.open) dialog.showModal();
+  try {
+    const rows = await api('/api/payouts');
+    $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
+      <h3>${escapeHTML(row.item_title)} · ${money(row.item_value)}</h3>
+      ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đang chờ chuyển khoản'}</p>
+        <p>${escapeHTML(row.bank)} · ${escapeHTML(row.account)}<br>${escapeHTML(row.holder)}</p>
+        ${row.reference ? `<small>Mã giao dịch: ${escapeHTML(row.reference)}</small>` : '<small>Thông tin đã được gửi. Nếu cần sửa, hãy liên hệ Đức trước khi chuyển khoản.</small>'}` :
+      `<form class="payout-form" data-id="${Number(row.id)}">
+        <label>Ngân hàng<input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
+        <label>Số tài khoản<input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off"></label>
+        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="Tên theo tài khoản ngân hàng"></label>
+        <p>Kiểm tra kỹ thông tin trước khi gửi. Chỉ cung cấp tài khoản nhận tiền.</p>
+        <button class="primary-button" type="submit">Gửi yêu cầu nhận tiền</button>
+      </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
+  } catch (error) { $('#payoutList').textContent = error.message; }
+}
+$('#openPayouts').onclick = showPayouts;
+$('#payoutList').addEventListener('submit', async event => {
+  const form = event.target.closest('.payout-form');
+  if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector('button');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await api('/api/payouts/' + form.dataset.id, {method:'POST', body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    await showPayouts();
+    toast('Đã gửi thông tin nhận tiền');
+  } catch (error) { toast(error.message); button.disabled = false; }
+});
+
 init().catch((error) => {
   console.error(error);
   toast(error.message || "Không thể tải trang");
