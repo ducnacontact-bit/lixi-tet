@@ -936,3 +936,23 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 @media(max-width:480px) { #envelopeGrid button::after { width:27%; } }
 #play.play-section { margin-top:-52px; }
+#fortunePanel .fortune-card {
+  display:grid;
+  justify-items:center;
+  align-content:center;
+  text-align:center;
+  padding:32px 18px;
+  background:linear-gradient(145deg,#fffdf6,#fff1d9);
+  border:1px solid #dbb77b;
+  border-radius:18px;
+  box-shadow:inset 0 0 0 6px #fff9ec,inset 0 0 0 7px #e8c994,0 10px 26px #6e301215;
+}
+#fortunePanel .fortune-card-mark {
+  display:grid; place-items:center; width:36px; height:36px;
+  border-radius:50%; background:#902337; color:#ffe2a1;
+  font:21px/1 Georgia; box-shadow:0 0 0 3px #fff6df,0 0 0 4px #d8ad67;
+}
+#fortunePanel .fortune-card p { margin:18px 0 10px; color:#916133; font-size:11px; font-weight:700; letter-spacing:.15em; text-transform:uppercase; }
+#fortunePanel .fortune-card strong { color:#811f31; font:italic 600 clamp(22px,2vw,31px)/1.4 var(--display-vi); }
+#fortunePanel .fortune-card small { margin:16px 0 0; color:#76594d; font-size:12px; }
+#fortunePanel .fortune-card small::before { content:''; display:block; width:64px; height:1px; margin:0 auto 14px; background:linear-gradient(90deg,transparent,#bd8638,transparent); }
