@@ -288,8 +288,8 @@ $('#deleteAllDraws').onclick = async () => {
   if (saving || !catalog.draws.length) return;
   const count = catalog.draws.length;
   const latestId = Math.max(...catalog.draws.map(row => Number(row.id)));
-  const confirmation = prompt(`Xóa TOÀN BỘ ${count} lượt chơi, kể cả ngoài kết quả tìm kiếm, và các yêu cầu nhận tiền liên quan? Không hoàn kho. Không thể hoàn tác.\nNếu chỉ muốn cho rút thêm, hãy dùng Mở khóa.\nNhập XÓA TẤT CẢ để xác nhận:`);
-  if (confirmation !== 'XÓA TẤT CẢ') return;
+  if (!confirm(`Xóa TOÀN BỘ ${count} lượt chơi, kể cả ngoài kết quả tìm kiếm, và các yêu cầu nhận tiền liên quan?\nKhông hoàn kho. Không thể hoàn tác.\nNếu chỉ muốn cho rút thêm, hãy dùng Mở khóa.`)) return;
+  const confirmation = 'XÓA TẤT CẢ';
   saving = true;
   $('#deleteAllDraws').disabled = true;
   try {

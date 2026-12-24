@@ -12,8 +12,11 @@ begin
      (select max(id) from draws) is distinct from (p->>'latestId')::integer then
     return jsonb_build_object('deleted',0);
   end if;
-  if to_regclass('lixi.payouts') is not null then delete from payouts; end if;
-  delete from draws;
+  -- Supabase safe-update protection requires WHERE even for a confirmed clear.
+  if to_regclass('lixi.payouts') is not null then
+    delete from payouts where draw_id in (select id from draws where id <= (p->>'latestId')::integer);
+  end if;
+  delete from draws where id <= (p->>'latestId')::integer;
  else
   if to_regclass('lixi.payouts') is not null then delete from payouts where draw_id=(p->>'id')::integer; end if;
   delete from draws where id=(p->>'id')::integer;

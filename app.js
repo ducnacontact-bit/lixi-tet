@@ -928,13 +928,31 @@ document.addEventListener("keydown", (event) => {
   }
 });
 matchMedia("(max-width: 860px)").addEventListener("change", closeMobileMenu);
-async function showPayouts() {
+let payoutViewVersion = 0;
+let payoutBackdropPress = false;
+const payoutDialog = $('#payoutDialog');
+function outsidePayout(event) {
+  const box = payoutDialog.getBoundingClientRect();
+  return event.target === payoutDialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+}
+payoutDialog.addEventListener('pointerdown', event => { payoutBackdropPress = outsidePayout(event); });
+payoutDialog.addEventListener('click', event => {
+  if (payoutBackdropPress && outsidePayout(event)) payoutDialog.close();
+  payoutBackdropPress = false;
+});
+payoutDialog.addEventListener('close', () => { payoutViewVersion++; });
+async function showPayouts({onlyIfOpen = false} = {}) {
+  if (onlyIfOpen && !payoutDialog.open) return;
   if (!await requireLogin()) return;
   const dialog = $('#payoutDialog');
+  if (onlyIfOpen && !dialog.open) return;
+  if (!$('#resultModal').hidden) closeModal();
+  const version = ++payoutViewVersion;
   $('#payoutList').textContent = 'Đang tải lì xì của bạn…';
   if (!dialog.open) dialog.showModal();
   try {
     const allRows = await api('/api/payouts');
+    if (!dialog.open || version !== payoutViewVersion) return;
     const current = rewardShare?.draw_id || activeReward?.draw_id;
     const rows = current ? allRows.filter(row => Number(row.id) === Number(current)) : allRows.slice(0,1);
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
@@ -951,7 +969,7 @@ async function showPayouts() {
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
-  } catch (error) { $('#payoutList').textContent = error.message; }
+  } catch (error) { if (dialog.open && version === payoutViewVersion) $('#payoutList').textContent = error.message; }
 }
 function normalizeAccountHolder(value) {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
@@ -977,7 +995,7 @@ $('#payoutList').addEventListener('submit', async event => {
     const data = Object.fromEntries(new FormData(form));
     data.holder = normalizeAccountHolder(data.holder).trim();
     await api('/api/payouts/' + form.dataset.id, {method:'POST', body:JSON.stringify(data)});
-    await showPayouts();
+    await showPayouts({onlyIfOpen:true});
     toast('Đã gửi thông tin. Bạn chờ một chút xíu để lộc về nhé!');
   } catch (error) { toast(error.message); button.disabled = false; }
 });
