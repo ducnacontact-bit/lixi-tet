@@ -803,3 +803,12 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 #savePreview { background:transparent; color:#802637; }
 #publicPost:not([hidden]) { display:inline-block; color:#802637; margin-top:15px; font-size:14px; }
+:root { --envelope-reveal-duration: .6s; }
+#envelopeGrid button.amount-revealed { pointer-events:none; animation:envelopeAmountReveal var(--envelope-reveal-duration) ease both; animation-delay:var(--reveal-delay,0ms); }
+#envelopeGrid button.amount-revealed b { top:48%; font-size:clamp(20px,2vw,32px); }
+#envelopeGrid .envelope-amount { position:absolute; inset:60% 3% auto; z-index:4; color:#ffe5a4; font:600 clamp(17px,2vw,30px)/1.3 var(--display-vi,Georgia,serif); overflow-wrap:anywhere; }
+#envelopeGrid button.amount-revealed small { top:78%; bottom:auto; font-size:10px; }
+#envelopeGrid button.amount-revealed small::after { display:none; }
+@keyframes envelopeAmountReveal { from { transform:rotateY(90deg); opacity:.2; } to { transform:rotateY(0); opacity:1; } }
+@media(max-width:480px) { #envelopeGrid .envelope-amount { font-size:clamp(13px,4vw,19px); } #envelopeGrid button.amount-revealed small { font-size:8px; } }
+@media(prefers-reduced-motion:reduce) { #envelopeGrid button.amount-revealed { animation:none; } }

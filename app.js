@@ -8,6 +8,7 @@ let loggedIn = false;
 let soundOn = false;
 let latestResult = '';
 let rewardShare = null;
+let pendingEnvelopeReveal = null;
 let shareOrigin = '';
 let recipient = '';
 let selectedEnvelope = 'LOC';
@@ -187,6 +188,8 @@ async function drawReward(card, blessing) {
       revealPiece(card)
     ]);
     const label = $('b', card).textContent;
+    const availableRewards = await api('/api/rewards').catch(() => []);
+    pendingEnvelopeReveal = { card, reward, availableRewards };
     const wish = reward.message.trim() || 'Chúc bạn năm mới bình an, vạn sự như ý!';
     latestResult = `${reward.title}: ${money(reward.amount)}. ${wish}`;
     openModal(`
@@ -214,7 +217,28 @@ function openModal(content, reward = null) {
   $('#resultModal').hidden = false;
   $('#closeModal').focus({ preventScroll: true });
 }
-function closeModal() { $('#resultModal').hidden = true; }
+function closeModal() {
+  $('#resultModal').hidden = true;
+  if (!pendingEnvelopeReveal) return;
+  const { card, reward, availableRewards } = pendingEnvelopeReveal;
+  pendingEnvelopeReveal = null;
+  const amounts = [...new Set(availableRewards.filter(item => Number(item.stock) > 0).map(item => Number(item.amount)))];
+  $$('.mini-envelope').forEach((envelope, index) => {
+    const chosen = envelope === card;
+    const amount = chosen ? Number(reward.amount) : amounts.length ? amounts[index % amounts.length] : null;
+    envelope.disabled = true;
+    envelope.classList.add('amount-revealed');
+    envelope.style.setProperty('--reveal-delay', `${index * 90}ms`);
+    const value = document.createElement('span');
+    value.className = 'envelope-amount';
+    value.textContent = amount !== null && Number.isFinite(amount) ? money(amount) : 'Chưa có dữ liệu';
+    envelope.append(value);
+    $('small', envelope).textContent = chosen ? 'Bạn đã nhận' : 'Mức thưởng tham khảo';
+  });
+  $('#selectionStatus').textContent = 'Các mệnh giá tham khảo trong kho · Bạn đã nhận ' + money(reward.amount);
+  $('#selectionStatus').setAttribute('tabindex', '-1');
+  $('#selectionStatus').focus({ preventScroll: true });
+}
 
 // Frames 0–1 shake in CSS. Play the remaining GIF frames once, ending on the ground.
 async function playFortuneFall(tube) {
@@ -452,6 +476,7 @@ document.addEventListener('click', event => {
   if (!event.target.closest('.main-nav, .mobile-menu')) closeMobileMenu();
 });
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('#resultModal').hidden) closeModal();
   if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
     closeMobileMenu();
     menuButton.focus();
