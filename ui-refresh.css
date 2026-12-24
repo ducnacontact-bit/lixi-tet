@@ -805,6 +805,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 #publicPost:not([hidden]) { display:inline-block; color:#802637; margin-top:15px; font-size:14px; }
 :root { --envelope-reveal-duration: .6s; }
 #envelopeGrid button.amount-revealed { pointer-events:none; overflow:visible; }
+#envelopeGrid button.amount-revealed.is-received { pointer-events:auto; cursor:pointer; }
 #envelopeGrid button.amount-revealed b { top:48%; font-size:clamp(20px,2vw,32px); }
 #envelopeGrid .envelope-amount { position:absolute; inset:0 8% auto; min-height:32%; display:grid; place-items:center; padding:14px 5px; border:1px solid #dca958; border-radius:7px 7px 0 0; background:linear-gradient(145deg,#fff9e8,#f8e3b3); box-shadow:inset 0 0 0 4px #fff5dc,0 -4px 14px #64132222; z-index:4; color:#842336; font:600 clamp(17px,2vw,30px)/1.3 var(--display-vi,Georgia,serif); overflow-wrap:anywhere; animation:envelopeAmountReveal .8s cubic-bezier(.2,.65,.3,1) both; animation-delay:var(--reveal-delay,0ms); }
 #envelopeGrid button.amount-revealed small { top:78%; bottom:auto; font-size:10px; }
@@ -968,15 +969,40 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   box-shadow:inset 0 0 0 6px #fffaf258, 0 12px 34px #7623340d;
 }
 .payout-launch { display: block; margin: 24px auto; }
-.payout-dialog { width: min(620px, calc(100% - 28px)); max-height: 85dvh; overflow: auto; box-sizing: border-box; border: 1px solid #dfbd8a; border-radius: 22px; padding: 32px; background: #fff9ee; color: #542934; }
-.payout-dialog::backdrop { background: #32182199; }
-.payout-dialog > form { position: relative; }
-.payout-dialog .modal-close { top: -15px; right: -15px; }
-.payout-entry { padding: 20px 0; border-top: 1px solid #dfbd8a66; overflow-wrap: anywhere; }
-.payout-entry h3 { font-size: 21px; }
-.payout-status { color: #856029; font-weight: 700; }
-.payout-form { display: grid; gap: 14px; }
-.payout-form label { display: grid; gap: 6px; }
-.payout-form input { min-width: 0; width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #dfbd8a; border-radius: 9px; background: #fff; font: inherit; }
-.payout-form p { font-size: 14px; }
-@media(max-width: 480px) { .payout-dialog { padding: 24px 18px; } }
+.reward-result #downloadResult { background: #802637; color: #fff8e8; border-color: #802637; font-weight: 700; }
+.reward-result #downloadResult:hover { background: #682030; }
+.payout-dialog { position: fixed; width: min(580px, calc(100% - 32px)); max-height: 88dvh; margin: auto; overflow: auto; box-sizing: border-box; border: 1px solid #dfc9a4; border-radius: 24px; padding: 32px; background: linear-gradient(145deg,#fffdf8,#fbf3e6); color: #542934; box-shadow: 0 30px 100px #32182140; font-family: inherit; font-size: 15px; line-height: 1.6; scrollbar-width: thin; scrollbar-color: #cfb999 transparent; }
+.payout-dialog::backdrop { background: #32182199; backdrop-filter: blur(5px); }
+.payout-dialog .payout-close { position: absolute; right: 14px; top: 14px; margin: 0; }
+.payout-dialog .modal-close { position: static; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid #ddc7aa; background: #fffcf6; color: #802637; font-size: 23px; }
+.payout-heading { padding-right: 16px; margin-bottom: 24px; }
+.payout-heading .eyebrow { font-size: 10px; letter-spacing: .17em; margin: 0 24px 12px 0; }
+.payout-dialog h2 { font: inherit; font-size: 29px; font-weight: 700; line-height: 1.3; letter-spacing: -.02em; margin: 0 0 10px; }
+.payout-heading > p:last-child { color: #897166; font-size: 14px; margin: 0; }
+.payout-entry { margin-top: 18px; padding: 22px; border: 1px solid #e9d9bf; border-radius: 16px; background: #fffdfa; overflow-wrap: anywhere; }
+.payout-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid #ebdecc; }
+.payout-summary > div { min-width: 0; }
+.payout-caption { color: #9a7c58; font-size: 9px; letter-spacing: .12em; font-weight: 700; }
+.payout-dialog .payout-entry h3 { font: inherit; font-size: 15px; line-height: 1.5; letter-spacing: 0; margin: 5px 0 0; font-weight: 600; }
+.payout-summary > strong { flex-shrink: 0; color: #882639; font-size: 25px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.payout-status { display: inline-block; margin: 0; padding: 5px 11px; background: #f6eddb; border-radius: 7px; color: #856029; font-size: 12px; font-weight: 700; }
+.payout-entry small { color: #897166; }
+.payout-form { display: grid; grid-template-columns: 1fr 1fr; gap: 17px 14px; }
+.payout-form label { display: grid; min-width: 0; gap: 7px; font-size: 12px; font-weight: 600; color: #69514b; }
+.payout-form .payout-bank, .payout-form .payout-hint, .payout-form button { grid-column: 1 / -1; }
+.payout-form input { min-width: 0; width: 100%; box-sizing: border-box; height: 46px; padding: 11px 12px; border: 1px solid #e2d5c3; border-radius: 9px; background: #fff; color: #482e34; font-family: inherit; font-size: 16px; font-weight: 400; transition: border-color .2s, box-shadow .2s; }
+.payout-form input::placeholder { color: #a5998d; font-size: 13px; }
+.payout-form input:focus { outline: none; border-color: #b27a56; box-shadow: 0 0 0 3px #b27a5614; }
+.payout-form .payout-hint { margin: 0; font-size: 12px; color: #978373; }
+.payout-form .primary-button { width: 100%; min-height: 48px; justify-content: center; padding: 12px; border-radius: 10px; font-size: 14px; white-space: normal; background: #802637; color: #fff8e8; }
+.payout-form button:disabled { opacity: .6; cursor: wait; }
+@media(max-width: 480px) {
+  .payout-dialog { padding: 26px 18px 18px; border-radius: 20px; max-height: 90dvh; }
+  .payout-dialog h2 { font-size: 25px; }
+  .payout-heading { margin-bottom: 18px; }
+  .payout-entry { padding: 16px; }
+  .payout-summary { gap: 10px; }
+  .payout-summary > strong { font-size: 22px; }
+  .payout-dialog .payout-entry h3 { font-size: 14px; }
+  .payout-form { grid-template-columns: 1fr; gap: 14px; }
+}

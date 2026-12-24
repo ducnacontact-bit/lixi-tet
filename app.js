@@ -13,6 +13,9 @@ let soundOn = false;
 let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
+let activeReward = null;
+let rewardBusy = false;
+let rewardCatalog = [];
 let shareOrigin = "";
 let recipient = "";
 let selectedEnvelope = "LOC";
@@ -250,8 +253,8 @@ async function revealPiece(host) {
   const motion = piece.animate(
     reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames,
     {
-      duration: reduced ? 450 : 1450,
-      delay: !reduced ? 430 : 0,
+      duration: reduced ? 120 : 800,
+      delay: !reduced ? 180 : 0,
       fill: "both",
     },
   );
@@ -259,6 +262,8 @@ async function revealPiece(host) {
 }
 
 async function drawReward(card, blessing) {
+  if (rewardBusy) return;
+  rewardBusy = true;
   card.scrollIntoView({ block: "center", behavior: "instant" });
   card.classList.add("opened");
   audioManager.playSfx("lixi");
@@ -266,13 +271,29 @@ async function drawReward(card, blessing) {
     const [reward] = await Promise.all([
       api("/api/draw/reward", {
         method: "POST",
-        body: JSON.stringify({ blessing, envelope_tag: selectedEnvelope }),
+        body: JSON.stringify({ blessing, envelope_tag: selectedEnvelope, envelope_index: Number(card.dataset.index) }),
       }),
       revealPiece(card),
     ]);
-    const label = $("b", card).textContent;
-    const availableRewards = await api("/api/rewards").catch(() => []);
-    pendingEnvelopeReveal = { card, reward, availableRewards };
+    activeReward = {...reward, envelope_index:Number(card.dataset.index)};
+    pendingEnvelopeReveal = { card, reward:activeReward, availableRewards:rewardCatalog };
+    showRewardResult(card, activeReward);
+    loadHistory().catch(() => {});
+  } catch (error) {
+    // The draw may have committed even if the response was interrupted.
+    try {
+      if (!await restoreReward()) toast(error.message);
+      else showRewardResult($('.mini-envelope.is-selected'), activeReward);
+    } catch { toast('Chưa kiểm tra được kết quả. Tải lại trang để xem lì xì đã nhận.'); }
+  } finally {
+    card.querySelector(".wish-slip")?.remove();
+    card.classList.remove("opened");
+    rewardBusy = false;
+  }
+}
+
+function showRewardResult(card, reward) {
+    const label = $('b', card).textContent;
     const wish =
       reward.message.trim() || "Chúc bạn năm mới bình an, vạn sự như ý!";
     latestResult = `${reward.title}: ${money(reward.amount)}. ${wish}`;
@@ -289,26 +310,23 @@ async function drawReward(card, blessing) {
       <p class="share-label">Chia sẻ Facebook</p><p id="shareNote" role="status" hidden></p>`,
       reward,
     );
-    await loadHistory();
-  } catch (error) {
-    toast(error.message);
-  } finally {
-    card.querySelector(".wish-slip")?.remove();
-    card.classList.remove("opened");
-  }
+}
+
+async function restoreReward() {
+  const reward = await api('/api/draw/reward/current');
+  if (!reward) return false;
+  activeReward = reward;
+  const card = $(`.mini-envelope[data-index="${reward.envelope_index}"]`);
+  $$('.mini-envelope').forEach(node => node.classList.toggle('is-selected',node === card));
+  pendingEnvelopeReveal = {card,reward,availableRewards:rewardCatalog};
+  revealEnvelopes();
+  return true;
 }
 
 function openModal(content, reward = null) {
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
-  if (reward) {
-    const claim = document.createElement('button');
-    claim.type = 'button';
-    claim.className = 'outline-button';
-    claim.textContent = 'Gửi thông tin nhận tiền';
-    claim.onclick = showPayouts;
-    $("#modalContent").append(claim);
-  }
+  $('#downloadResult').textContent = reward ? 'Nhập STK nhận tiền' : 'Tải kết quả ↓';
   $("#resultModal").classList.toggle("reward-result", Boolean(reward));
   $("#copyResult").hidden = Boolean(reward);
   $("#shareStory").hidden = !reward;
@@ -319,6 +337,9 @@ function openModal(content, reward = null) {
 }
 function closeModal() {
   $("#resultModal").hidden = true;
+  revealEnvelopes();
+}
+function revealEnvelopes() {
   if (!pendingEnvelopeReveal) return;
   const { card, reward, availableRewards } = pendingEnvelopeReveal;
   pendingEnvelopeReveal = null;
@@ -337,7 +358,10 @@ function closeModal() {
       : amounts.length
         ? amounts[referenceIndex++ % amounts.length]
         : null;
-    envelope.disabled = true;
+    envelope.querySelector('.envelope-amount')?.remove();
+    envelope.disabled = !chosen;
+    envelope.classList.toggle('is-received', chosen);
+    envelope.setAttribute('aria-label', chosen ? 'Xem lại lì xì đã nhận' : 'Mức thưởng tham khảo');
     envelope.classList.add("amount-revealed");
     envelope.style.setProperty("--reveal-delay", `${index * 90}ms`);
     const value = document.createElement("span");
@@ -769,13 +793,15 @@ async function init() {
   setupBlessingGate();
   setupCanvas();
   makeEnvelopes();
-  await Promise.all([
+  await Promise.allSettled([
     checkSession(),
+    api('/api/rewards').then(items => { rewardCatalog = items; }),
     api("/api/fortunes").then((items) => {
       fortunes = items;
     }),
     loadHistory(),
   ]);
+  if (loggedIn) await restoreReward().catch(() => toast('Chưa tải được lì xì đã nhận. Bạn có thể bấm lại để kiểm tra.'));
   if (location.hash === "#fortunePanel") {
     activateTab($("#fortuneTab"));
     $("#play").scrollIntoView({ block: "start" });
@@ -817,11 +843,24 @@ $("#envelopeGrid").addEventListener("click", async (event) => {
   const card = event.target.closest(".mini-envelope");
   if (
     !card ||
+    rewardBusy ||
     $(".mini-envelope.opened") ||
     !(await requireLogin()) ||
     $("#blessingGate").open
   )
     return;
+  if (activeReward) {
+    const receivedCard = $(`.mini-envelope[data-index="${activeReward.envelope_index}"]`);
+    showRewardResult(receivedCard, activeReward);
+    return;
+  }
+  // Check the server before opening a new draw, including after navigation failures.
+  try {
+    if (await restoreReward()) {
+      showRewardResult($('.mini-envelope.is-selected'), activeReward);
+      return;
+    }
+  } catch (error) { toast('Chưa kiểm tra được lượt nhận. Vui lòng thử lại.'); return; }
   $$(".mini-envelope").forEach((item) => {
     item.classList.toggle("is-selected", item === card);
     item.setAttribute("aria-pressed", String(item === card));
@@ -848,7 +887,7 @@ $("#copyResult").addEventListener("click", async () => {
     toast("Trình duyệt không cho phép copy");
   }
 });
-$("#downloadResult").addEventListener("click", downloadResult);
+$("#downloadResult").addEventListener("click", () => rewardShare ? showPayouts() : downloadResult());
 $("#clearHistory").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.classList.add("is-loading");
@@ -879,7 +918,7 @@ document.addEventListener("click", (event) => {
   if (!event.target.closest(".main-nav, .mobile-menu")) closeMobileMenu();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !$("#resultModal").hidden) closeModal();
+  if (event.key === "Escape" && !$('#payoutDialog').open && !$("#resultModal").hidden) closeModal();
   if (
     event.key === "Escape" &&
     menuButton.getAttribute("aria-expanded") === "true"
@@ -895,18 +934,20 @@ async function showPayouts() {
   $('#payoutList').textContent = 'Đang tải lì xì của bạn…';
   if (!dialog.open) dialog.showModal();
   try {
-    const rows = await api('/api/payouts');
+    const allRows = await api('/api/payouts');
+    const current = rewardShare?.draw_id || activeReward?.draw_id;
+    const rows = current ? allRows.filter(row => Number(row.id) === Number(current)) : allRows.slice(0,1);
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
-      <h3>${escapeHTML(row.item_title)} · ${money(row.item_value)}</h3>
+      <header class="payout-summary"><div><span class="payout-caption">PHONG BAO CỦA BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong></header>
       ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đang chờ chuyển khoản'}</p>
         <p>${escapeHTML(row.bank)} · ${escapeHTML(row.account)}<br>${escapeHTML(row.holder)}</p>
         ${row.reference ? `<small>Mã giao dịch: ${escapeHTML(row.reference)}</small>` : '<small>Thông tin đã được gửi. Nếu cần sửa, hãy liên hệ Đức trước khi chuyển khoản.</small>'}` :
       `<form class="payout-form" data-id="${Number(row.id)}">
-        <label>Ngân hàng<input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
-        <label>Số tài khoản<input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off"></label>
-        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="Tên theo tài khoản ngân hàng"></label>
-        <p>Kiểm tra kỹ thông tin trước khi gửi. Chỉ cung cấp tài khoản nhận tiền.</p>
-        <button class="primary-button" type="submit">Gửi yêu cầu nhận tiền</button>
+        <label class="payout-bank">Ngân hàng<input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
+        <label>Số tài khoản<input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản"></label>
+        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="Tên trên tài khoản ngân hàng"></label>
+        <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
+        <button class="primary-button" type="submit">Xác nhận thông tin nhận tiền</button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
   } catch (error) { $('#payoutList').textContent = error.message; }
 }

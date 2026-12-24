@@ -153,6 +153,15 @@ app.get('/auth/callback/:provider', async (req, res) => {
   } catch (error) { res.status(500).send(`OAuth lĂ¡Â»â€”i: ${error.message}`); }
 });
 
+app.get('/api/draw/reward/current', requireUser, route(async (req,res) => {
+  const draws = await store('draws',{all:true});
+  const draw = draws.find(row => row.type === 'lixi' && Number(row.user_id) === Number(req.session.user.id) && !row.unlocked);
+  if (!draw) return res.json(null);
+  const rewards = await store('rewards',{all:true});
+  const gift = rewards.find(row => Number(row.id) === Number(draw.item_id));
+  res.setHeader('Cache-Control','no-store');
+  res.json({id:draw.item_id,draw_id:draw.id,title:draw.item_title,amount:Number(draw.item_value),message:gift?.message || 'Chúc bạn năm mới bình an, vạn sự như ý!',code:'LOC' + draw.id,envelope_index:/^INDEX_[0-5]$/.test(draw.envelope_tag) ? Number(draw.envelope_tag.slice(-1)) : 0});
+}));
 app.post('/api/draw/reward', requireUser, route(async (req, res) => {
   const blessing = String(req.body.blessing || '').replace(/[<>]/g, '').trim().slice(0, 180); const envelopeTag = ['LOC','AN','PHUC','DUC'].includes(String(req.body.envelope_tag || '').toUpperCase()) ? String(req.body.envelope_tag).toUpperCase() : null; if (blessing.length < 4) return res.status(400).json({ message: 'Vui lÄ‚Â²ng chĂ¡Â»Ân hoĂ¡ÂºÂ·c viĂ¡ÂºÂ¿t lĂ¡Â»Âi chÄ‚Âºc cho chĂ¡Â»Â§ nhÄ‚Â  trĂ†Â°Ă¡Â»â€ºc khi nhĂ¡ÂºÂ­n lÄ‚Â¬ xÄ‚Â¬.' });
   // Shared networks are common. IP is recorded for the admin log only.
@@ -161,7 +170,8 @@ app.post('/api/draw/reward', requireUser, route(async (req, res) => {
   if (getCookie(req, 'lixi_device_id') !== deviceId) {
     return res.status(400).json({ message: 'Vui lòng bật cookie và tải lại trang trước khi nhận lì xì.' });
   }
-  const reward = await store('reward',{user:req.session.user.id,ip,device:deviceId,blessing,tag:envelopeTag});
+  const index = req.body.envelope_index;
+  const reward = await store('reward',{user:req.session.user.id,ip,device:deviceId,blessing,tag:Number.isInteger(index) && index >= 0 && index < 6 ? 'INDEX_' + index : envelopeTag});
   if (reward.error === 'duplicate') return res.status(409).json({message:'Tài khoản hoặc thiết bị này đã nhận lì xì rồi.'});
   if (reward.error === 'empty') return res.status(409).json({message:'Kho lì xì đã hết.'});
   res.json({...reward,code:randomUUID().slice(0,6).toUpperCase()});
