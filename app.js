@@ -222,16 +222,22 @@ function closeModal() {
   if (!pendingEnvelopeReveal) return;
   const { card, reward, availableRewards } = pendingEnvelopeReveal;
   pendingEnvelopeReveal = null;
-  const amounts = [...new Set(availableRewards.filter(item => Number(item.stock) > 0).map(item => Number(item.amount)))];
+  const amounts = [...new Set(availableRewards.map(item => Number(item.amount)).filter(amount => Number.isFinite(amount) && amount >= 0))].sort((a, b) => b - a);
+  let referenceIndex = 0;
   $$('.mini-envelope').forEach((envelope, index) => {
     const chosen = envelope === card;
-    const amount = chosen ? Number(reward.amount) : amounts.length ? amounts[index % amounts.length] : null;
+    const amount = chosen ? Number(reward.amount) : amounts.length ? amounts[referenceIndex++ % amounts.length] : null;
     envelope.disabled = true;
     envelope.classList.add('amount-revealed');
     envelope.style.setProperty('--reveal-delay', `${index * 90}ms`);
     const value = document.createElement('span');
     value.className = 'envelope-amount';
-    value.textContent = amount !== null && Number.isFinite(amount) ? money(amount) : 'Chưa có dữ liệu';
+    const caption = document.createElement('span');
+    caption.className = 'envelope-amount-label';
+    caption.textContent = chosen ? 'Bạn đã nhận' : 'Tham khảo';
+    const amountText = document.createElement('span');
+    amountText.textContent = amount !== null && Number.isFinite(amount) ? money(amount) : 'Chưa có dữ liệu';
+    value.append(caption, amountText);
     envelope.append(value);
     $('small', envelope).textContent = chosen ? 'Bạn đã nhận' : 'Mức thưởng tham khảo';
   });

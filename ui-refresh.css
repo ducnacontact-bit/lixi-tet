@@ -804,11 +804,13 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 #savePreview { background:transparent; color:#802637; }
 #publicPost:not([hidden]) { display:inline-block; color:#802637; margin-top:15px; font-size:14px; }
 :root { --envelope-reveal-duration: .6s; }
-#envelopeGrid button.amount-revealed { pointer-events:none; animation:envelopeAmountReveal var(--envelope-reveal-duration) ease both; animation-delay:var(--reveal-delay,0ms); }
+#envelopeGrid button.amount-revealed { pointer-events:none; overflow:visible; }
 #envelopeGrid button.amount-revealed b { top:48%; font-size:clamp(20px,2vw,32px); }
-#envelopeGrid .envelope-amount { position:absolute; inset:60% 3% auto; z-index:4; color:#ffe5a4; font:600 clamp(17px,2vw,30px)/1.3 var(--display-vi,Georgia,serif); overflow-wrap:anywhere; }
+#envelopeGrid .envelope-amount { position:absolute; inset:0 8% auto; min-height:32%; display:grid; place-items:center; padding:14px 5px; border:1px solid #dca958; border-radius:7px 7px 0 0; background:linear-gradient(145deg,#fff9e8,#f8e3b3); box-shadow:inset 0 0 0 4px #fff5dc,0 -4px 14px #64132222; z-index:4; color:#842336; font:600 clamp(17px,2vw,30px)/1.3 var(--display-vi,Georgia,serif); overflow-wrap:anywhere; animation:envelopeAmountReveal .8s cubic-bezier(.2,.65,.3,1) both; animation-delay:var(--reveal-delay,0ms); }
 #envelopeGrid button.amount-revealed small { top:78%; bottom:auto; font-size:10px; }
 #envelopeGrid button.amount-revealed small::after { display:none; }
-@keyframes envelopeAmountReveal { from { transform:rotateY(90deg); opacity:.2; } to { transform:rotateY(0); opacity:1; } }
+#envelopeGrid .envelope-amount-label { display:block; font:600 11px/1.4 'Be Vietnam Pro',sans-serif; letter-spacing:.02em; color:#79583a; }
+@media(max-width:480px) { #envelopeGrid .envelope-amount-label { font-size:9px; } }
+@keyframes envelopeAmountReveal { from { transform:translateY(12%); clip-path:inset(0 0 100%); } to { transform:translateY(-88%); clip-path:inset(0); } }
 @media(max-width:480px) { #envelopeGrid .envelope-amount { font-size:clamp(13px,4vw,19px); } #envelopeGrid button.amount-revealed small { font-size:8px; } }
-@media(prefers-reduced-motion:reduce) { #envelopeGrid button.amount-revealed { animation:none; } }
+@media(prefers-reduced-motion:reduce) { #envelopeGrid .envelope-amount { animation:none; transform:translateY(-88%); } }
