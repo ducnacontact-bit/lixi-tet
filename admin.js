@@ -82,9 +82,13 @@ function labelRows(selector) {
   });
 }
 
+const searchKey = value => String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLowerCase();
 function renderDraws() {
-  const query = $('#searchDraws').value.trim().toLowerCase();
-  const matches = catalog.draws.filter(d => [d.name,d.email,d.ip_address,d.item_title,d.item_value,d.provider].join(' ').toLowerCase().includes(query));
+  const words = searchKey($('#searchDraws').value).trim().split(/\s+/).filter(Boolean);
+  const matches = catalog.draws.filter(d => {
+    const text = searchKey([d.id,d.name,d.email,d.ip_address,d.item_title,d.item_value,d.provider,d.type === 'lixi' ? 'li xi' : 'que'].join(' '));
+    return words.every(word => text.includes(word));
+  });
   const total = Math.max(1, Math.ceil(matches.length / pageSize));
 
   page = Math.min(page, total - 1);
@@ -93,6 +97,7 @@ function renderDraws() {
   $('#nextPage').disabled = page + 1 >= total;
   $('#drawsTable').innerHTML = drawRows(matches.slice(page * pageSize, (page + 1) * pageSize));
   labelRows('#drawsTable');
+  $('#deleteAllDraws').disabled = !canEdit || !catalog.draws.length || saving;
   if (!canEdit) document.querySelectorAll('.delete-draw').forEach(button => button.disabled = true);
 }
 function drawRows(draws) {
@@ -104,7 +109,7 @@ function drawRows(draws) {
     <td><span>${escapeHTML(item.name || item.provider || '-')}<br><small>${escapeHTML(item.email || '-')}</small></span></td>
     <td>${escapeHTML(item.ip_address || '-')}</td>
     <td>${dateTime(item.created_at)}</td>
-    <td>${item.type === 'lixi' ? `<button class="unlock-draw" data-id="${item.id}" ${item.unlocked ? 'disabled' : ''}>${item.unlocked ? 'Đã mở khóa' : 'Mở khóa'}</button>` : `<button class="delete-draw" data-id="${item.id}">Xóa lượt</button>`}</td>
+    <td><div class="draw-row-actions">${item.type === 'lixi' ? `<button class="unlock-draw" data-id="${item.id}" ${item.unlocked ? 'disabled' : ''}>${item.unlocked ? 'Đã mở khóa' : 'Mở khóa'}</button>` : ''}<button class="delete-draw" data-id="${item.id}">Xóa</button></div></td>
   </tr>`).join('');
 }
 
@@ -158,26 +163,52 @@ async function showPayoutQr(id) {
     if (request !== qrRequest || !dialog.open) return;
     const matches = banks.filter(bank => [bank.bin,bank.code,bank.shortName,bank.name].some(value => bankKey(value) === bankKey(item.bank)));
     const selected = matches.length === 1 ? matches[0].bin : '';
-    content.innerHTML = `<div class="qr-recipient"><strong>${escapeHTML(item.holder)}</strong><span>${escapeHTML(item.account)} · ${escapeHTML(item.bank)}</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b></div>
+    content.innerHTML = `<div class="qr-recipient"><span class="qr-caption">LÌ XÌ GỬI TẶNG</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b><strong>${escapeHTML(item.holder)}</strong><span>${escapeHTML(item.account)} · ${escapeHTML(item.bank)}</span></div>
+      <div class="qr-image-wrap"><img id="qrImage" alt="Mã QR chuyển lì xì" referrerpolicy="no-referrer" hidden><span class="qr-placeholder" id="qrPlaceholder">QR chuyển khoản</span></div><p id="qrStatus" role="status"></p>
+      <div class="qr-settings">
       <label>Ngân hàng nhận<select id="qrBank"><option value="">Chọn đúng ngân hàng để tạo QR</option>${banks.map(bank => `<option value="${escapeHTML(bank.bin)}" ${bank.bin === selected ? 'selected' : ''}>${escapeHTML(bank.shortName || bank.name)}</option>`).join('')}</select></label>
-      <label>Nội dung chuyển khoản<input id="qrDescription" maxlength="50" value="${escapeHTML(item.description)}"></label>
-      <div class="qr-image-wrap"><img id="qrImage" alt="Mã QR chuyển lì xì" referrerpolicy="no-referrer" hidden></div><p id="qrStatus" role="status"></p>`;
+      <label>Nội dung chuyển khoản<input id="qrDescription" maxlength="50" value="${escapeHTML(item.description)}"></label></div>
+      <button type="button" id="downloadPayoutQr" class="button export" disabled>Tải QR về máy <span class="qr-filetype">PNG</span></button>`;
     function updateQr() {
       const bank = $('#qrBank').value;
       const image = $('#qrImage');
       const description = $('#qrDescription').value.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').slice(0,50).trim();
       $('#qrDescription').value = description;
       image.hidden = true;
+      $('#downloadPayoutQr').disabled = true;
+      $('#qrPlaceholder').hidden = false;
       image.removeAttribute('src');
       if (!bank) { $('#qrStatus').textContent = 'Chọn ngân hàng nhận để hiển thị QR.'; return; }
       $('#qrStatus').textContent = 'Đang tạo mã QR…';
-      image.onload = () => { image.hidden = false; $('#qrStatus').textContent = 'Quét QR bằng ứng dụng ngân hàng để chuyển lì xì.'; };
+      image.onload = () => { image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; $('#qrStatus').textContent = 'Mở ứng dụng ngân hàng và quét mã'; };
       image.onerror = () => { image.hidden = true; $('#qrStatus').textContent = 'Chưa tải được QR. Chọn lại ngân hàng để thử lại hoặc chuyển khoản bằng thông tin bên trên.'; };
-      const query = new URLSearchParams({amount:String(item.amount),addInfo:description,accountName:item.holder});
-      image.src = `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(item.account)}-qr_only.svg?${query}`;
+      const query = new URLSearchParams({bank,description});
+      image.src = appPath(`/api/admin/payouts/${id}/qr-image?${query}`);
     }
     $('#qrBank').onchange = updateQr;
     $('#qrDescription').onchange = updateQr;
+    $('#downloadPayoutQr').onclick = () => {
+      const image = $('#qrImage');
+      if (image.hidden || !image.complete || !image.naturalWidth) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0,0,1024,1024);
+      ctx.drawImage(image,32,32,960,960);
+      canvas.toBlob(blob => {
+        if (!blob) { toast('Không lưu được QR. Hãy thử lại.'); return; }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `li-xi-LOC${id}-${item.amount}.png`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url),60000);
+        toast('Đã tải ảnh QR');
+      },'image/png');
+    };
     updateQr();
   } catch (error) { if (request === qrRequest) content.textContent = error.message; }
 }
@@ -253,6 +284,21 @@ form.onsubmit = async event => {
 $('#searchDraws').oninput = () => { page = 0; renderDraws(); };
 $('#prevPage').onclick = () => { page--; renderDraws(); };
 $('#nextPage').onclick = () => { page++; renderDraws(); };
+$('#deleteAllDraws').onclick = async () => {
+  if (saving || !catalog.draws.length) return;
+  const count = catalog.draws.length;
+  const latestId = Math.max(...catalog.draws.map(row => Number(row.id)));
+  const confirmation = prompt(`Xóa TOÀN BỘ ${count} lượt chơi, kể cả ngoài kết quả tìm kiếm, và các yêu cầu nhận tiền liên quan? Không hoàn kho. Không thể hoàn tác.\nNếu chỉ muốn cho rút thêm, hãy dùng Mở khóa.\nNhập XÓA TẤT CẢ để xác nhận:`);
+  if (confirmation !== 'XÓA TẤT CẢ') return;
+  saving = true;
+  $('#deleteAllDraws').disabled = true;
+  try {
+    await api('/api/admin/draws', {method:'DELETE',body:JSON.stringify({confirmation,count,latestId})});
+    toast('Đã xóa tất cả lượt chơi và yêu cầu nhận tiền liên quan');
+    await loadDashboard();
+  } catch (error) { toast(error.message); }
+  finally { saving = false; renderDraws(); }
+};
 $('#dashboardView').onclick = async event => {
   const button = event.target.closest('button');
   if (!button || saving) return;
@@ -280,7 +326,7 @@ $('#dashboardView').onclick = async event => {
   }
   if (!button.matches('.delete-draw')) return;
   const draw = catalog.draws.find(row => row.id === Number(id));
-  const note = draw.type === 'lixi' ? 'Không hoàn kho. Người chơi có thể được rút lại.' : '';
+  const note = draw.type === 'lixi' ? 'Xóa cả yêu cầu nhận tiền liên quan. Không hoàn kho. Nếu chỉ muốn cho rút thêm, hãy dùng Mở khóa.' : '';
   if (!confirm(`Xóa lượt #${id} · ${draw.item_title} của ${draw.email || draw.name || 'khách'}?\n${note}\nKhông thể hoàn tác.`)) return;
   button.disabled = saving = true;
   try {

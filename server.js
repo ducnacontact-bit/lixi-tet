@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 import {enabled, rpc, checkConfig, SupabaseStore} from './supabase.js';
 import payouts from './payouts.js';
+import deleteDraws from './delete-draws.js';
 
 if (process.env.VERCEL && !enabled) throw Error('Set DB_DRIVER=supabase on Vercel');
 if (enabled) {
@@ -221,6 +222,20 @@ app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   const description = ('LOC' + id + ' ' + wish).slice(0,50).trim();
   res.json({id,bank:row.bank,account:row.account,holder:row.holder,amount,description});
 }));
+app.get('/api/admin/payouts/:id/qr-image', requireAdmin, route(async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const bank = String(req.query.bank || '');
+  if (!/^\d{6}$/.test(bank)) return res.status(400).json({message:'Chọn ngân hàng nhận hợp lệ.'});
+  const row = (await payouts('list')).find(item => Number(item.id) === Number(req.params.id) && item.status === 'pending');
+  if (!row) return res.status(404).json({message:'Không còn yêu cầu chờ chuyển khoản.'});
+  const amount = Number(row.item_value);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || !/^\d{5,19}$/.test(row.account)) return res.status(400).json({message:'Thông tin chuyển khoản không hợp lệ.'});
+  const description = String(req.query.description || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').slice(0,50).trim();
+  const query = new URLSearchParams({amount:String(amount),addInfo:description,accountName:row.holder});
+  const response = await fetch(`https://img.vietqr.io/image/${bank}-${row.account}-qr_only.svg?${query}`, {signal:AbortSignal.timeout(15000),redirect:'error'});
+  if (!response.ok || !response.headers.get('content-type')?.includes('image/svg+xml')) return res.status(502).json({message:'Chưa tạo được QR. Vui lòng thử lại.'});
+  res.type('image/svg+xml').send(Buffer.from(await response.arrayBuffer()));
+}));
 app.post('/api/admin/payouts/:id/paid', requireAdmin, route(async (req,res) => {
   const id = Number(req.params.id);
   const reference = String(req.body.reference || '').trim();
@@ -240,10 +255,11 @@ for (const op of ['stats','draws','rewards','fortunes']) {
 }
 app.delete('/api/admin/draws', requireAdmin, route(async (req, res) => {
   const { count, latestId, confirmation } = req.body || {};
-  if (confirmation !== 'MỞ LƯỢT' || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(latestId)) {
-    return res.status(400).json({ message: 'Xác nhận mở lại lượt lì xì không hợp lệ.' });
+  if (confirmation !== 'XÓA TẤT CẢ' || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(latestId)) {
+    return res.status(400).json({ message: 'Xác nhận xóa tất cả không hợp lệ.' });
   }
-  if (!await store('clear',{count,latestId})) {
+  const result = await deleteDraws({all:true,count,latestId});
+  if (result.deleted !== count) {
     return res.status(409).json({message:'Nhật ký đã thay đổi. Hãy tải lại trang.'});
   }
   res.json({deleted:count});
@@ -251,7 +267,7 @@ app.delete('/api/admin/draws', requireAdmin, route(async (req, res) => {
 
 app.delete('/api/admin/draws/:id', requireAdmin, route(async (req,res) => {
   const id = Number(req.params.id);
-  if (!Number.isSafeInteger(id) || !await store('delete',{id}))
+  if (!Number.isSafeInteger(id) || id < 1 || !(await deleteDraws({id})).deleted)
     return res.status(404).json({message:'Lượt này không còn trong nhật ký.'});
   res.json({ok:true});
 }));

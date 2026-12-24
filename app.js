@@ -938,17 +938,18 @@ async function showPayouts() {
     const current = rewardShare?.draw_id || activeReward?.draw_id;
     const rows = current ? allRows.filter(row => Number(row.id) === Number(current)) : allRows.slice(0,1);
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
-      <header class="payout-summary"><div><span class="payout-caption">PHONG BAO CỦA BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong></header>
+      <header class="payout-summary"><div><span class="payout-caption">LÌ XÌ DÀNH RIÊNG CHO BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong><span class="payout-summary-note">Một chút lộc xuân, gửi ngàn điều lành.</span></header>
       ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đã nhận thông tin của bạn'}</p>
         ${row.status === 'pending' ? '<p class="payout-waiting">Đức sẽ chuyển lì xì sớm thôi, bạn chờ một chút xíu để lộc về nhé.</p>' : ''}
         <p>${escapeHTML(row.bank)} · ${escapeHTML(row.account)}<br>${escapeHTML(row.holder)}</p>
         ${row.reference ? `<small>Mã giao dịch: ${escapeHTML(row.reference)}</small>` : '<small>Thông tin đã được gửi. Nếu cần sửa, hãy liên hệ Đức trước khi chuyển khoản.</small>'}` :
       `<form class="payout-form" data-id="${Number(row.id)}">
-        <label class="payout-bank">Ngân hàng<input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
-        <label>Số tài khoản<input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản"></label>
-        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tên sẽ tự chuyển thành IN HOA, không dấu.</small></label>
+        <div class="payout-form-title"><span>Thông tin nhận lì xì</span><small>Chuyển khoản ngân hàng</small></div>
+        <label class="payout-bank"><span><i>01</i> Ngân hàng</span><input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
+        <label><span><i>02</i> Số tài khoản</span><input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản của bạn"></label>
+        <label><span><i>03</i> Tên chủ tài khoản</span><input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tự chuyển thành IN HOA, không dấu.</small></label>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
-        <button class="primary-button" type="submit">Xác nhận thông tin nhận tiền</button>
+        <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
   } catch (error) { $('#payoutList').textContent = error.message; }
 }
