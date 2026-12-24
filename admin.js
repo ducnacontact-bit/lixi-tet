@@ -106,7 +106,7 @@ function drawRows(draws) {
     <td><span>${escapeHTML(item.name || item.provider || '-')}<br><small>${escapeHTML(item.email || '-')}</small></span></td>
     <td>${escapeHTML(item.ip_address || '-')}</td>
     <td>${dateTime(item.created_at)}</td>
-    <td><button class="delete-draw" data-id="${item.id}">Xóa lượt</button></td>
+    <td>${item.type === 'lixi' ? `<button class="unlock-draw" data-id="${item.id}" ${item.unlocked ? 'disabled' : ''}>${item.unlocked ? 'Đã mở khóa' : 'Mở khóa'}</button>` : `<button class="delete-draw" data-id="${item.id}">Xóa lượt</button>`}</td>
   </tr>`).join('');
 }
 
@@ -234,6 +234,13 @@ $('#dashboardView').onclick = async event => {
   if (!button || saving) return;
   const {edit, id} = button.dataset;
   if (edit) return editItem(edit, id);
+  if (button.matches('.unlock-draw')) {
+    button.disabled = saving = true;
+    try { await api('/api/admin/draws/' + id + '/unlock', {method:'POST'}); toast('Người chơi đã được mở thêm một lượt'); await loadDashboard(); }
+    catch (error) { toast(error.message); }
+    finally { saving = button.disabled = false; }
+    return;
+  }
   if (!button.matches('.delete-draw')) return;
   const draw = catalog.draws.find(row => row.id === Number(id));
   const note = draw.type === 'lixi' ? 'Không hoàn kho. Người chơi có thể được rút lại.' : '';

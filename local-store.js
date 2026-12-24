@@ -14,7 +14,7 @@ export default function local(op, p = {}) {
     case 'preview': return db.get('SELECT * FROM rewards WHERE id=? AND active=1',[id]);
     case 'history': return db.all('SELECT d.type,d.item_title,d.item_value,d.created_at,d.blessing,u.name user_name,u.provider user_provider FROM draws d LEFT JOIN users u ON u.id=d.user_id ORDER BY d.id DESC LIMIT 10');
     case 'reward': {
-      if (db.get("SELECT 1 FROM draws WHERE type='lixi' AND (user_id=? OR device_id=?)",[user,device])) return {error:'duplicate'};
+      if (db.get("SELECT 1 FROM draws WHERE type='lixi' AND unlocked=0 AND (user_id=? OR device_id=?)",[user,device])) return {error:'duplicate'};
       const gift = db.get('SELECT * FROM rewards WHERE active=1 AND stock>0 ORDER BY random() LIMIT 1');
       if (!gift) return {error:'empty'};
       db.transaction(() => {
@@ -44,6 +44,12 @@ export default function local(op, p = {}) {
       if (!db.get('SELECT id FROM draws WHERE id=?',[id])) return false;
       db.run('DELETE FROM draws WHERE id=?',[id]);
       return true;
+    case 'unlock': {
+      const row = db.get("SELECT id FROM draws WHERE id=? AND type='lixi'",[id]);
+      if (!row) return false;
+      db.run('UPDATE draws SET unlocked=1 WHERE id=?',[id]);
+      return true;
+    }
     case 'saveReward':
     case 'saveFortune': {
       const table = op === 'saveReward' ? 'rewards' : 'fortunes';

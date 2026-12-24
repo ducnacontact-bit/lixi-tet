@@ -200,6 +200,11 @@ app.delete('/api/admin/draws/:id', requireAdmin, route(async (req,res) => {
     return res.status(404).json({message:'Lượt này không còn trong nhật ký.'});
   res.json({ok:true});
 }));
+app.post('/api/admin/draws/:id/unlock', requireAdmin, route(async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || !await store('unlock',{id})) return res.status(404).json({message:'Không tìm thấy lượt lì xì cần mở khóa.'});
+  res.json({ok:true});
+}));
 
 function saveItem(table, fields) {
   return route(async (req,res) => {

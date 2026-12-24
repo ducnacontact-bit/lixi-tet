@@ -21,6 +21,7 @@ create table lixi.draws (
  item_id integer not null, item_title text not null, item_value text not null, user_id integer references lixi.users,
  ip_address text, device_id text, blessing text, envelope_tag text, created_at timestamp default timezone('utc',now())
 );
+alter table lixi.draws add column if not exists unlocked boolean not null default false;
 create unique index one_reward_user on lixi.draws(user_id) where type='lixi';
 create unique index one_reward_device on lixi.draws(device_id) where type='lixi';
 create index fortune_ip on lixi.draws(ip_address,created_at) where type='fortune';
@@ -69,7 +70,7 @@ begin
       from draws d left join users u on u.id=d.user_id order by d.id desc limit 10
     ) h;
   when 'reward' then
-    if exists(select 1 from draws where type='lixi' and (user_id=(p->>'user')::int or device_id=p->>'device')) then
+    if exists(select 1 from draws where type='lixi' and not unlocked and (user_id=(p->>'user')::int or device_id=p->>'device')) then
       return '{"error":"duplicate"}';
     end if;
     select * into gift from rewards where active=1 and stock>0 order by random() limit 1 for update;
@@ -102,6 +103,9 @@ begin
     return 'true';
   when 'delete' then
     delete from draws where id=(p->>'id')::int;
+    return to_jsonb(found);
+  when 'unlock' then
+    update draws set unlocked=true where id=(p->>'id')::int and type='lixi';
     return to_jsonb(found);
   when 'saveReward' then
     select * into gift from jsonb_populate_record(null::lixi.rewards,p);
