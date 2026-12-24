@@ -72,7 +72,22 @@ function mountAuth() {
   $('#closeAuth').addEventListener('click', () => $('#authModal')?.remove());
 }
 
-function requireLogin() {
+let sessionCheck;
+function checkSession() {
+  sessionCheck ??= api('/api/auth/me').then(renderAccount).catch(error => {
+    sessionCheck = undefined;
+    throw error;
+  });
+  return sessionCheck;
+}
+
+async function requireLogin() {
+  try {
+    await checkSession();
+  } catch {
+    toast('Chưa kiểm tra được phiên đăng nhập. Bạn bấm thử lại nhé.');
+    return false;
+  }
   if (loggedIn) return true;
   mountAuth(); $('#authModal').hidden = false;
   toast('Hãy đăng nhập để mở lộc nhé');
@@ -383,7 +398,7 @@ if (testShare) {
     <p class="modal-message">${sample.message}</p>
     <p id="shareNote" hidden></p>`, sample);
 }
-async function init() { updateSoundButton(); setupTabs(); setupBlessingGate(); setupCanvas(); makeEnvelopes(); renderAccount(await api('/api/auth/me')); fortunes = await api('/api/fortunes'); await loadHistory(); if (location.hash === '#fortunePanel') { activateTab($('#fortuneTab')); $('#play').scrollIntoView({ block: 'start' }); } }
+async function init() { updateSoundButton(); setupTabs(); setupBlessingGate(); setupCanvas(); makeEnvelopes(); await Promise.all([checkSession(), api('/api/fortunes').then(items => { fortunes = items; }), loadHistory()]); if (location.hash === '#fortunePanel') { activateTab($('#fortuneTab')); $('#play').scrollIntoView({ block: 'start' }); } }
 $$('a[href="#fortunePanel"]').forEach(link => link.addEventListener('click', openFortuneLink));
 $$('.main-nav a').forEach(link => link.addEventListener('click', closeMobileMenu));
 $$('a[href="#play"]').forEach(link => link.addEventListener('click', () => activateTab($('#lixiTab'))));
@@ -407,9 +422,9 @@ $('#heroEnvelopeGrid').addEventListener('click', event => {
   previewWish();
   $('#play').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-$('#envelopeGrid').addEventListener('click', event => {
+$('#envelopeGrid').addEventListener('click', async event => {
   const card = event.target.closest('.mini-envelope');
-  if (!card || $('.mini-envelope.opened') || !requireLogin()) return;
+  if (!card || $('.mini-envelope.opened') || !(await requireLogin()) || $('#blessingGate').open) return;
   $$('.mini-envelope').forEach(item => {
     item.classList.toggle('is-selected', item === card);
     item.setAttribute('aria-pressed', String(item === card));
@@ -419,7 +434,7 @@ $('#envelopeGrid').addEventListener('click', event => {
   $('#blessingStatus').textContent = '';
   $('#blessingGate').showModal();
 });
-$('#drawFortune').addEventListener('click', () => { if (requireLogin()) drawFortune(); });
+$('#drawFortune').addEventListener('click', async () => { if (await requireLogin()) drawFortune(); });
 $('#closeModal').addEventListener('click', closeModal); $('#resultModal').addEventListener('click', event => { if (event.target.id === 'resultModal') closeModal(); });
 $('#copyResult').addEventListener('click', async () => { try { await navigator.clipboard.writeText(latestResult); toast('Đã copy lời chúc'); } catch { toast('Trình duyệt không cho phép copy'); } });
 $('#downloadResult').addEventListener('click', downloadResult);
