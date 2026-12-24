@@ -133,12 +133,54 @@ async function loadPayouts() {
       <td>${Number(row.item_value).toLocaleString('vi-VN')} ₫</td>
       <td>${escapeHTML(row.bank)}</td><td>${escapeHTML(row.account)}</td><td>${escapeHTML(row.holder)}</td>
       <td>${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}<br><small>${escapeHTML(row.reference || '')}</small></td>
-      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
+      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="payout-qr" data-id="${Number(row.id)}">QR chuyển tiền</button> <button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="7">Chưa có yêu cầu nhận tiền.</td></tr>';
     labelRows('#payoutsTable');
   } catch (error) { $('#payoutError').textContent = error.message; }
 }
 $('#refreshPayouts').onclick = loadPayouts;
+
+let payoutBanks;
+let qrRequest = 0;
+const bankKey = value => String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
+async function showPayoutQr(id) {
+  const request = ++qrRequest;
+  const dialog = $('#payoutQr');
+  const content = $('#payoutQrContent');
+  content.textContent = 'Đang chuẩn bị QR…';
+  if (!dialog.open) dialog.showModal();
+  try {
+    const [item,banks] = await Promise.all([
+      api('/api/admin/payouts/' + id + '/qr'),
+      payoutBanks ? Promise.resolve(payoutBanks) : api('/api/admin/payout-banks')
+    ]);
+    payoutBanks = banks;
+    if (request !== qrRequest || !dialog.open) return;
+    const matches = banks.filter(bank => [bank.bin,bank.code,bank.shortName,bank.name].some(value => bankKey(value) === bankKey(item.bank)));
+    const selected = matches.length === 1 ? matches[0].bin : '';
+    content.innerHTML = `<div class="qr-recipient"><strong>${escapeHTML(item.holder)}</strong><span>${escapeHTML(item.account)} · ${escapeHTML(item.bank)}</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b></div>
+      <label>Ngân hàng nhận<select id="qrBank"><option value="">Chọn đúng ngân hàng để tạo QR</option>${banks.map(bank => `<option value="${escapeHTML(bank.bin)}" ${bank.bin === selected ? 'selected' : ''}>${escapeHTML(bank.shortName || bank.name)}</option>`).join('')}</select></label>
+      <label>Nội dung chuyển khoản<input id="qrDescription" maxlength="50" value="${escapeHTML(item.description)}"></label>
+      <div class="qr-image-wrap"><img id="qrImage" alt="Mã QR chuyển lì xì" referrerpolicy="no-referrer" hidden></div><p id="qrStatus" role="status"></p>`;
+    function updateQr() {
+      const bank = $('#qrBank').value;
+      const image = $('#qrImage');
+      const description = $('#qrDescription').value.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').slice(0,50).trim();
+      $('#qrDescription').value = description;
+      image.hidden = true;
+      image.removeAttribute('src');
+      if (!bank) { $('#qrStatus').textContent = 'Chọn ngân hàng nhận để hiển thị QR.'; return; }
+      $('#qrStatus').textContent = 'Đang tạo mã QR…';
+      image.onload = () => { image.hidden = false; $('#qrStatus').textContent = 'Quét QR bằng ứng dụng ngân hàng để chuyển lì xì.'; };
+      image.onerror = () => { image.hidden = true; $('#qrStatus').textContent = 'Chưa tải được QR. Chọn lại ngân hàng để thử lại hoặc chuyển khoản bằng thông tin bên trên.'; };
+      const query = new URLSearchParams({amount:String(item.amount),addInfo:description,accountName:item.holder});
+      image.src = `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(item.account)}-qr_only.svg?${query}`;
+    }
+    $('#qrBank').onchange = updateQr;
+    $('#qrDescription').onchange = updateQr;
+    updateQr();
+  } catch (error) { if (request === qrRequest) content.textContent = error.message; }
+}
 
 async function boot() {
   const me = await api('/api/admin/me');
@@ -216,6 +258,7 @@ $('#dashboardView').onclick = async event => {
   if (!button || saving) return;
   const {edit, id} = button.dataset;
   if (edit) return editItem(edit, id);
+  if (button.matches('.payout-qr')) return showPayoutQr(id);
   if (button.matches('.mark-paid')) {
     const reference = prompt('Chỉ xác nhận sau khi đã chuyển khoản thành công. Nhập mã giao dịch ngân hàng:');
     if (!reference) return;

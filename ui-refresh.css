@@ -987,6 +987,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .payout-summary > strong { flex-shrink: 0; color: #882639; font-size: 25px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .payout-status { display: inline-block; margin: 0; padding: 5px 11px; background: #f6eddb; border-radius: 7px; color: #856029; font-size: 12px; font-weight: 700; }
 .payout-entry small { color: #897166; }
+.payout-waiting { padding: 13px 15px; border-left: 2px solid #cda363; background: #fbf2e3; border-radius: 0 8px 8px 0; color: #80634e; font-size: 14px; line-height: 1.7; }
 .payout-form { display: grid; grid-template-columns: 1fr 1fr; gap: 17px 14px; }
 .payout-form label { display: grid; min-width: 0; gap: 7px; font-size: 12px; font-weight: 600; color: #69514b; }
 .payout-form .payout-bank, .payout-form .payout-hint, .payout-form button { grid-column: 1 / -1; }

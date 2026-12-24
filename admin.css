@@ -77,6 +77,19 @@ button:disabled { opacity:.5; cursor:default; }
   #fields input,#fields textarea { font-size:16px; }
 }
 .draw-actions { display:flex; align-items:center; gap:10px; width:min(100%,420px); }
+#payoutQr { width:min(460px,calc(100% - 28px)); max-height:90dvh; overflow:auto; border:1px solid var(--line); border-radius:22px; padding:28px; background:var(--paper); color:var(--ink); }
+#payoutQr::backdrop { background:#32182199; backdrop-filter:blur(4px); }
+#payoutQr h2 { font-family:inherit; font-size:22px; letter-spacing:0; padding-right:24px; }
+#payoutQr > form { position:relative; }
+.qr-close { position:absolute; right:-10px; top:-14px; padding:5px 12px; }
+.qr-recipient { display:grid; gap:5px; margin:20px 0; padding:16px; background:#f8efdf; border-radius:12px; text-align:center; }
+.qr-recipient span { font-size:13px; overflow-wrap:anywhere; }
+.qr-recipient b { color:var(--deep); font-size:28px; }
+#payoutQrContent label { display:grid; gap:6px; margin:14px 0; font-size:12px; }
+#payoutQrContent input,#payoutQrContent select { width:100%; min-width:0; padding:11px; border:1px solid var(--line); border-radius:9px; background:white; font:inherit; font-size:16px; color:var(--ink); }
+.qr-image-wrap { margin:16px auto; max-width:300px; background:white; }
+#qrImage { display:block; width:100%; height:auto; }
+#qrStatus,.qr-footnote { font-size:12px; line-height:1.7; }
 #deleteAllDraws { flex:none; color:var(--red); border-color:#eac2b8; background:#fff4ee; border-radius:10px; font-size:12px; }
 #deleteAllDraws:enabled:hover { background:var(--red); color:white; }
 @media(max-width:760px) { .activity-panel .panel-heading { flex-direction:column; align-items:start; } }

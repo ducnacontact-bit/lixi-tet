@@ -190,13 +190,37 @@ app.post('/api/payouts/:id', requireUser, route(async (req,res) => {
   const id = Number(req.params.id);
   const bank = String(req.body.bank || '').trim();
   const account = String(req.body.account || '').trim();
-  const holder = String(req.body.holder || '').trim();
+  const holder = String(req.body.holder || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().trim();
   if (!Number.isSafeInteger(id) || id < 1 || bank.length < 2 || bank.length > 100 || !/^[0-9]{5,30}$/.test(account) || holder.length < 2 || holder.length > 100)
     return res.status(400).json({message:'Nhập tên ngân hàng, số tài khoản (5–30 chữ số) và tên chủ tài khoản hợp lệ.'});
   if (!await payouts('submit',{id,user:req.session.user.id,bank,account,holder})) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
   res.json({ok:true});
 }));
 app.get('/api/admin/payouts', requireAdmin, route(async (req,res) => res.json(await payouts('list'))));
+app.get('/api/admin/payout-banks', requireAdmin, route(async (req,res) => {
+  const response = await fetch('https://api.vietqr.io/v2/banks', {signal:AbortSignal.timeout(10000)});
+  if (!response.ok) throw Error('Không tải được danh sách ngân hàng. Vui lòng thử lại.');
+  const result = await response.json();
+  if (!Array.isArray(result.data)) throw Error('Danh sách ngân hàng không hợp lệ.');
+  res.json(result.data.map(({bin,code,shortName,name}) => ({bin,code,shortName,name})));
+}));
+app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const id = Number(req.params.id);
+  const rows = await payouts('list');
+  const row = rows.find(item => Number(item.id) === id && item.status === 'pending');
+  if (!row) return res.status(404).json({message:'Yêu cầu không còn chờ chuyển khoản. Hãy tải lại danh sách.'});
+  const amount = Number(row.item_value);
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || !/^[0-9]{5,19}$/.test(row.account))
+    return res.status(400).json({message:'Số tiền hoặc số tài khoản không hỗ trợ tạo VietQR. Hãy kiểm tra thông tin nhận tiền.'});
+  const draws = await store('draws',{all:true});
+  const draw = draws.find(item => Number(item.id) === id);
+  const rewards = await store('rewards',{all:true});
+  const reward = rewards.find(item => Number(item.id) === Number(draw?.item_id));
+  const wish = String(reward?.message || 'Chuc ban nam moi binh an van su nhu y').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const description = ('LOC' + id + ' ' + wish).slice(0,50).trim();
+  res.json({id,bank:row.bank,account:row.account,holder:row.holder,amount,description});
+}));
 app.post('/api/admin/payouts/:id/paid', requireAdmin, route(async (req,res) => {
   const id = Number(req.params.id);
   const reference = String(req.body.reference || '').trim();

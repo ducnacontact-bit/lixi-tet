@@ -326,7 +326,7 @@ async function restoreReward() {
 function openModal(content, reward = null) {
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
-  $('#downloadResult').textContent = reward ? 'Nhập STK nhận tiền' : 'Tải kết quả ↓';
+  $('#downloadResult').textContent = reward ? 'Nhập STK để nhận lì xì' : 'Tải kết quả ↓';
   $("#resultModal").classList.toggle("reward-result", Boolean(reward));
   $("#copyResult").hidden = Boolean(reward);
   $("#shareStory").hidden = !reward;
@@ -939,19 +939,33 @@ async function showPayouts() {
     const rows = current ? allRows.filter(row => Number(row.id) === Number(current)) : allRows.slice(0,1);
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
       <header class="payout-summary"><div><span class="payout-caption">PHONG BAO CỦA BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong></header>
-      ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đang chờ chuyển khoản'}</p>
+      ${row.status ? `<p class="payout-status">${row.status === 'paid' ? 'Đã chuyển khoản' : 'Đã nhận thông tin của bạn'}</p>
+        ${row.status === 'pending' ? '<p class="payout-waiting">Đức sẽ chuyển lì xì sớm thôi, bạn chờ một chút xíu để lộc về nhé.</p>' : ''}
         <p>${escapeHTML(row.bank)} · ${escapeHTML(row.account)}<br>${escapeHTML(row.holder)}</p>
         ${row.reference ? `<small>Mã giao dịch: ${escapeHTML(row.reference)}</small>` : '<small>Thông tin đã được gửi. Nếu cần sửa, hãy liên hệ Đức trước khi chuyển khoản.</small>'}` :
       `<form class="payout-form" data-id="${Number(row.id)}">
         <label class="payout-bank">Ngân hàng<input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
         <label>Số tài khoản<input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản"></label>
-        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="Tên trên tài khoản ngân hàng"></label>
+        <label>Tên chủ tài khoản<input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tên sẽ tự chuyển thành IN HOA, không dấu.</small></label>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
         <button class="primary-button" type="submit">Xác nhận thông tin nhận tiền</button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
   } catch (error) { $('#payoutList').textContent = error.message; }
 }
 $('#openPayouts').onclick = showPayouts;
+function normalizeAccountHolder(value) {
+  return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
+}
+function formatAccountHolder(event) {
+  const input = event.target;
+  if (input.name !== 'holder' || event.isComposing) return;
+  const position = input.selectionStart;
+  const before = normalizeAccountHolder(input.value.slice(0, position)).length;
+  input.value = normalizeAccountHolder(input.value);
+  input.setSelectionRange(before, before);
+}
+$('#payoutList').addEventListener('input', formatAccountHolder);
+$('#payoutList').addEventListener('compositionend', formatAccountHolder);
 $('#payoutList').addEventListener('submit', async event => {
   const form = event.target.closest('.payout-form');
   if (!form) return;
@@ -960,9 +974,11 @@ $('#payoutList').addEventListener('submit', async event => {
   if (button.disabled) return;
   button.disabled = true;
   try {
-    await api('/api/payouts/' + form.dataset.id, {method:'POST', body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    const data = Object.fromEntries(new FormData(form));
+    data.holder = normalizeAccountHolder(data.holder).trim();
+    await api('/api/payouts/' + form.dataset.id, {method:'POST', body:JSON.stringify(data)});
     await showPayouts();
-    toast('Đã gửi thông tin nhận tiền');
+    toast('Đã gửi thông tin. Bạn chờ một chút xíu để lộc về nhé!');
   } catch (error) { toast(error.message); button.disabled = false; }
 });
 

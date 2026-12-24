@@ -11,7 +11,7 @@
   </script>
   <meta name="theme-color" content="#8b1822" />
   <title>Quản trị · Lì Xì Tết</title>
-  <link rel="stylesheet" href="admin.css?v=20261224-5" />
+  <link rel="stylesheet" href="admin.css?v=20261225-6" />
 </head>
 <body>
   <main class="admin-shell">
@@ -126,7 +126,13 @@
       <div class="header-actions"><button class="button ghost" type="button" id="cancelEdit">Hủy</button><button class="button export" id="saveItem">Lưu</button></div>
     </form>
   </dialog>
+  <dialog id="payoutQr" aria-labelledby="payoutQrTitle">
+    <form method="dialog"><button class="button ghost qr-close" aria-label="Đóng">×</button></form>
+    <p class="section-kicker">LỘC XUÂN GỬI ĐẾN BẠN</p><h2 id="payoutQrTitle">Quét mã chuyển lì xì</h2>
+    <div id="payoutQrContent"></div>
+    <p class="qr-footnote">QR được tạo qua VietQR.io bằng thông tin nhận tiền. Quét mã, kiểm tra tên người nhận rồi xác nhận trong ứng dụng ngân hàng. Chuyển thành công xong hãy đánh dấu đã chuyển ở danh sách.</p>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/lixi-tet/admin.js?v=20261225-8" onerror="this.onerror=null;this.src='/admin.js?v=20261225-8'"></script>
+  <script src="/lixi-tet/admin.js?v=20261225-9" onerror="this.onerror=null;this.src='/admin.js?v=20261225-9'"></script>
 </body>
 </html>
