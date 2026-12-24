@@ -935,7 +935,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   background-size:auto 65%;
 }
 @media(max-width:480px) { #envelopeGrid button::after { width:27%; } }
-#play.play-section { margin-top:-52px; }
+@media (min-width: 769px) {
+  #play.play-section { margin-top: -52px; }
+}
 #fortunePanel .fortune-card {
   display:grid;
   justify-items:center;
