@@ -98,7 +98,7 @@ begin
   when 'clear' then
     lock table draws in share row exclusive mode;
     if (select count(*) from draws)<>(p->>'count')::int or (select max(id) from draws)<>(p->>'latestId')::int then return 'false'; end if;
-    delete from draws;
+    delete from draws where type='lixi';
     return 'true';
   when 'delete' then
     delete from draws where id=(p->>'id')::int;

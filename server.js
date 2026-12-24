@@ -185,7 +185,7 @@ for (const op of ['stats','draws','rewards','fortunes']) {
 }
 app.delete('/api/admin/draws', requireAdmin, route(async (req, res) => {
   const { count, latestId, confirmation } = req.body || {};
-  if (confirmation !== 'XÓA' || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(latestId)) {
+  if (confirmation !== 'DỌN' || !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(latestId)) {
     return res.status(400).json({ message: 'Thiếu xác nhận xóa toàn bộ nhật ký.' });
   }
   if (!await store('clear',{count,latestId})) {

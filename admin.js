@@ -204,13 +204,13 @@ $('#deleteAllDraws').onclick = async event => {
   if (saving || !canClearDraws || !catalog.draws.length) return;
   const count = catalog.draws.length;
   const latestId = catalog.draws[0].id;
-  const answer = prompt(`Xóa toàn bộ ${count} lượt lì xì và gieo quẻ trên mọi trang, kể cả ngoài bộ lọc?\nNgười chơi có thể nhận lại lì xì. Kho không được hoàn lại.\nKhông thể hoàn tác. Nhập XÓA để xác nhận.`);
-  if (answer?.trim().normalize().toUpperCase() !== 'XÓA') return;
+  const answer = prompt(`Dọn ${count} lượt nhận lì xì và gieo quẻ trên mọi trang, kể cả ngoài bộ lọc?\nChỉ xóa lượt chơi để người dùng đủ điều kiện nhận lại. Phần Dấu ấn và các cấu hình quà/quẻ vẫn giữ nguyên.\nNhập DỌN để xác nhận.`);
+  if (answer?.trim().normalize().toUpperCase() !== 'DỌN') return;
   saving = button.disabled = true;
   let cleared = false;
   try {
     await api('/api/admin/draws', {
-      method: 'DELETE', body: JSON.stringify({ count, latestId, confirmation: 'XÓA' })
+      method: 'DELETE', body: JSON.stringify({ count, latestId, confirmation: 'DỌN' })
     });
     cleared = true;
     catalog.draws = [];
