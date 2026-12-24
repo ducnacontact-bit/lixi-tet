@@ -912,3 +912,13 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .hero-actions .hero-action-arrow::after { content:''; position:absolute; top:2px; right:0; width:7px; height:7px; border-top:1.5px solid currentColor; border-right:1.5px solid currentColor; transform:rotate(45deg); }
 .hero-actions > .primary-button .hero-action-arrow { color:#f1d7a3; }
 @media(max-width:600px) { .hero-actions > a { padding:11px 10px; gap:10px; font-size:12px; min-height:49px; } .hero-actions > a .hero-action-arrow { width:17px; flex:none; } .hero-actions .hero-action-arrow::before { width:16px; } }
+.hero-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:12px; }
+.hero-actions > a { flex:0 0 auto; width:auto; min-height:46px; padding:10px 16px; gap:0; font-size:13px; }
+.hero-actions > a .hero-action-arrow { display:none; }
+.hero-actions > .primary-button { border-radius:8px; }
+.hero-actions > .text-link { min-height:40px; padding:8px 4px; }
+@media(max-width:600px) {
+  .hero-actions { display:flex; justify-content:center; gap:14px; }
+  .hero-actions > a { flex:0 0 auto; min-height:44px; padding:10px 14px; font-size:12px; }
+  .hero-actions > .text-link { min-height:38px; padding:8px 2px; }
+}
