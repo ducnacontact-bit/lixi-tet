@@ -29,7 +29,8 @@ const port = process.env.PORT || 5500;
 const normalizePrefix = value => {
   const prefix = String(value || '').trim();
   if (!prefix || prefix === '/') return '';
-  return '/' + prefix.replace(/^\/+|\/+$/g, '');
+  const path = '/' + prefix.replace(/^\/+|\/+$/g, '');
+  return /^(?:\/[a-zA-Z0-9_-]+)+$/.test(path) ? path : '';
 };
 const configuredPrefix = normalizePrefix(process.env.APP_BASE_PATH);
 const adminUser = process.env.ADMIN_USER || 'admin';
@@ -45,10 +46,10 @@ if (process.env.VERCEL) app.set('trust proxy', 1);
 app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
 app.use((req, res, next) => {
   const forwarded = normalizePrefix(req.headers['x-forwarded-prefix']);
-  const match = [forwarded, configuredPrefix, '/lixi-tet'].filter(Boolean)
-    .find(prefix => req.url === prefix || req.url.startsWith(prefix + '/'));
+  const allowed = [configuredPrefix, '/lixi-tet'].filter(Boolean);
+  const match = allowed.find(prefix => req.path === prefix || req.path.startsWith(prefix + '/'));
+  req.basePath = match || (allowed.includes(forwarded) ? forwarded : '');
   if (!match) return next();
-  req.basePath = match;
   if (req.url === match && req.method === 'GET') return res.redirect(308, match + '/');
   req.url = req.url.slice(match.length) || '/';
   next();
@@ -124,7 +125,12 @@ app.post('/api/auth/logout', (req, res) => { req.session.destroy(error => { if (
 async function saveOAuthUser(provider, profile, req, res) {
   const user = await store('login', {provider,providerId:String(profile.id),email:profile.email || null,name:profile.name || null});
   req.session.user = { id: user.id, provider, providerId: profile.id, email: profile.email, name: profile.name };
-  res.redirect(req.basePath || configuredPrefix || '/');
+  const callbackPath = new URL(callbackUrls[provider]).pathname;
+  const routeSuffix = '/auth/callback/' + provider;
+  const callbackPrefix = callbackPath.endsWith(routeSuffix)
+    ? normalizePrefix(callbackPath.slice(0, -routeSuffix.length))
+    : '';
+  res.redirect((req.basePath || callbackPrefix || configuredPrefix) + '/');
 }
 app.get('/auth/:provider', route(async (req, res) => {
   const provider = req.params.provider; const config = oauthConfig[provider];

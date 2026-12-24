@@ -88,7 +88,12 @@ function renderAccount(auth) {
   node.innerHTML = auth.authenticated
     ? '<button class="account-logout" id="logoutButton" type="button">Đăng xuất</button>'
     : '<button class="account-login" id="loginHeaderButton" type="button">Đăng nhập</button>';
-  if (auth.authenticated) $('#logoutButton').addEventListener('click', async () => { try { await api('/api/auth/logout', { method: 'POST' }); renderAccount({ authenticated: false }); toast('Đã đăng xuất'); } catch (error) { toast(error.message); } });
+  if (auth.authenticated) $('#logoutButton').addEventListener('click', async () => {
+    try {
+      await api('/api/auth/logout', { method: 'POST' });
+      window.location.replace(appPath('/'));
+    } catch (error) { toast(error.message); }
+  });
   else $('#loginHeaderButton').addEventListener('click', requireLogin);
 }
 
