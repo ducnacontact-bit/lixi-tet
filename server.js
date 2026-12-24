@@ -19,7 +19,9 @@ const route = handler => (req,res,next) => Promise.resolve(handler(req,res)).cat
 // Prefer IPv4 on local Windows/WARP setups where IPv6 can make fetch fail.
 dns.setDefaultResultOrder('ipv4first');
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Vercel bundles project files under the function working directory. Using
+// process.cwd() also keeps the same paths when the app runs locally.
+const assetRoot = process.cwd();
 
 const app = express();
 const port = process.env.PORT || 5500;
@@ -38,13 +40,13 @@ app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: proc
 for (const file of ['index.html','app.js','styles.css','ui-refresh.css','admin.html','admin.js','admin.css']) {
   app.get(file === 'index.html' ? ['/', '/index.html'] : '/' + file, (req,res) => {
     res.setHeader('Cache-Control','no-store');
-    res.sendFile(path.join(__dirname,file));
+    res.sendFile(path.join(assetRoot,file));
   });
 }
-app.use('/public', express.static(path.join(__dirname,'public')));
-app.use('/video', express.static(path.join(__dirname,'public','video')));
-app.use('/audio', express.static(path.join(__dirname, 'public', 'audio')));
-app.use('/images', express.static(path.join(__dirname, 'public', 'images')));
+app.use('/public', express.static(path.join(assetRoot,'public')));
+app.use('/video', express.static(path.join(assetRoot,'public','video')));
+app.use('/audio', express.static(path.join(assetRoot, 'public', 'audio')));
+app.use('/images', express.static(path.join(assetRoot, 'public', 'images')));
 
 const getIp = (req) => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace('::ffff:', '');
 const getCookie = (req, name) => (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1);
@@ -197,7 +199,7 @@ for (const [table, fields] of [
 }
 app.get('/api/admin/export.csv', requireAdmin, route(async (req,res) => { const rows = await store('draws'); const csv = ['id,type,item_title,item_value,provider,email,name,ip_address,created_at', ...rows.map(row => [row.id,row.type,row.item_title,row.item_value,row.provider,row.email,row.name,row.ip_address,row.created_at].map(value => `"${String(value ?? '').replaceAll('"','""')}"`).join(','))].join('\n'); res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="lixi-draws.csv"'); res.send('\ufeff' + csv); }));
 
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(assetRoot, 'admin.html')));
 app.use((error,req,res,next) => {
   if (res.headersSent) return next(error);
   console.error('Request failed', error.code || error.name);
