@@ -1044,3 +1044,39 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   .payout-summary > strong { font-size:32px; }
   .payout-form-title > small { font-size:9px; }
 }
+
+/* Completed receipt: keep these overrides after the entry-form styles. */
+#payoutDialog.is-submitted { width:min(440px,calc(100% - 28px)); padding:26px; border-radius:22px; background:#fffdf8; box-shadow:0 24px 90px #32182145; }
+#payoutDialog.is-submitted .payout-heading { margin:2px 24px 20px; }
+.is-submitted .payout-heading-mark,.is-submitted .payout-heading > p:last-child { display:none; }
+#payoutDialog.is-submitted .eyebrow { margin:0 0 8px; font-size:8px; letter-spacing:.16em; }
+#payoutDialog.is-submitted h2 { font-size:22px; line-height:1.35; margin:0; letter-spacing:-.025em; }
+#payoutDialog.is-submitted .payout-summary { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; margin:0 0 18px; padding:17px; border:1px solid #9b4d4b; border-radius:14px; background:linear-gradient(120deg,#882d3c,#692333); text-align:center; box-shadow:inset 0 0 0 4px #ffffff07; }
+.is-submitted .payout-summary::before,.is-submitted .payout-summary::after,.is-submitted .payout-summary-note,.is-submitted .payout-caption { display:none; }
+#payoutDialog.is-submitted .payout-entry h3 { margin:0; color:#eed3b4; font-size:12px; font-weight:400; }
+#payoutDialog.is-submitted .payout-summary > strong { color:#fff4de; font-size:34px; line-height:1.2; white-space:nowrap; }
+.payout-confirmed { display:flex; align-items:flex-start; gap:10px; margin:0 0 17px; }
+.payout-confirmed > span { display:grid; place-items:center; flex:none; width:27px; height:27px; border-radius:50%; color:#597457; background:#ecf1e7; font-size:14px; }
+.payout-confirmed strong { color:#66513d; font-size:12px; font-weight:600; }
+.payout-confirmed p { margin:4px 0 0; color:#947d64; font-size:11px; line-height:1.7; }
+.payout-bank-receipt { display:grid; gap:0; margin:0; padding:3px 14px; border:1px solid #e9dfcf; border-radius:12px; background:#fcf8f0; }
+.payout-bank-receipt > div { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:10px 0; }
+.payout-bank-receipt > div + div { border-top:1px solid #ebe2d5; }
+.payout-bank-receipt dt { flex:none; font-size:10px; color:#9a856d; }
+.payout-bank-receipt dd { min-width:0; margin:0; text-align:right; font-size:12px; font-weight:500; color:#67464a; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#payoutDialog .payout-edit-note { display:block; margin:12px 4px 0; font-size:10px; line-height:1.65; color:#a38e76; text-align:center; }
+.payout-done { display:block; width:100%; min-height:43px; margin-top:16px; padding:10px; border:1px solid #802637; border-radius:10px; background:#802637; color:#fff8e8; font:600 13px/1.5 'Be Vietnam Pro',sans-serif; cursor:pointer; }
+.payout-done:hover { background:#682030; }
+.payout-followup { margin-top:17px; }
+.payout-followup > p { margin:0 0 10px; text-align:center; font-size:11px; color:#9a8063; }
+.payout-followup > div { display:grid; grid-template-columns:1fr auto; gap:9px; }
+.payout-followup .payout-done { display:flex; justify-content:center; align-items:center; gap:12px; margin:0; }
+.payout-later { min-height:43px; padding:10px 13px; border:1px solid #e7d9c4; border-radius:10px; background:transparent; color:#9a8063; font:500 12px/1.5 'Be Vietnam Pro',sans-serif; cursor:pointer; }
+.payout-later:hover { background:#f8f0e3; }
+#payoutDialog.is-submitted .payout-close { top:12px; right:12px; }
+#payoutDialog.is-submitted .modal-close { width:30px; height:30px; font-size:20px; border:0; background:transparent; }
+@media(max-width:480px) {
+  #payoutDialog.is-submitted { padding:24px 20px 20px; }
+  #payoutDialog.is-submitted h2 { font-size:20px; }
+  #payoutDialog.is-submitted .payout-summary > strong { font-size:32px; }
+}

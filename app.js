@@ -9,7 +9,8 @@ const appPath = (path) => `${APP_BASE}${path}`;
 
 let fortunes = [];
 let loggedIn = false;
-let soundOn = false;
+let soundOn = true;
+try { soundOn = localStorage.getItem('lixi_sound_enabled') !== 'false'; } catch {}
 let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
@@ -34,6 +35,7 @@ const audioManager = (() => {
   const bgm = new Audio(appPath("/audio/tet-bgm.mp3"));
   bgm.loop = true;
   bgm.volume = 0.18;
+  bgm.preload = 'auto';
   const files = {
     shake: new Audio(appPath("/audio/shake.wav")),
     lixi: new Audio(appPath("/audio/lixi-open.wav")),
@@ -43,13 +45,16 @@ const audioManager = (() => {
   });
   return {
     playBgm() {
-      if (soundOn) bgm.play().catch(() => {});
+      if (soundOn && bgm.paused) bgm.play().then(() => {
+        if (!soundOn) bgm.pause();
+      }).catch(() => {});
     },
     pauseBgm() {
       bgm.pause();
     },
     playSfx(type, loop = false) {
       if (!soundOn || !files[type]) return;
+      this.playBgm();
       files[type].loop = loop;
       files[type].currentTime = 0;
       files[type].play().catch(() => {});
@@ -59,6 +64,9 @@ const audioManager = (() => {
       files[type].pause();
       files[type].loop = false;
       files[type].currentTime = 0;
+    },
+    stopAllSfx() {
+      Object.keys(files).forEach(type => this.stopSfx(type));
     },
   };
 })();
@@ -104,6 +112,7 @@ function updateSoundButton() {
   button.classList.toggle("is-on", soundOn);
   button.setAttribute("aria-pressed", String(soundOn));
   button.setAttribute("aria-label", soundOn ? "Tắt âm thanh" : "Bật âm thanh");
+  button.title = soundOn ? 'Tắt nhạc và hiệu ứng' : 'Bật nhạc và hiệu ứng';
 }
 
 function mountAuth() {
@@ -789,6 +798,7 @@ if (testShare) {
 }
 async function init() {
   updateSoundButton();
+  audioManager.playBgm();
   setupTabs();
   setupBlessingGate();
   setupCanvas();
@@ -903,13 +913,25 @@ $("#clearHistory").addEventListener("click", async (event) => {
 });
 $("#soundToggle").addEventListener("click", () => {
   soundOn = !soundOn;
+  try { localStorage.setItem('lixi_sound_enabled', String(soundOn)); } catch {}
   updateSoundButton();
   if (soundOn) audioManager.playBgm();
   else {
     audioManager.pauseBgm();
-    audioManager.stopSfx("shake");
+    audioManager.stopAllSfx();
   }
   toast(soundOn ? "Đã bật nhạc và hiệu ứng" : "Đã tắt âm thanh");
+});
+// Audible autoplay may need a user gesture. Retry without resetting playback.
+function startSoundAfterGesture(event) {
+  if (event.target instanceof Element && event.target.closest('#soundToggle')) return;
+  audioManager.playBgm();
+}
+document.addEventListener('click', startSoundAfterGesture, {capture:true});
+document.addEventListener('keydown', startSoundAfterGesture, {capture:true});
+window.addEventListener('pageshow', () => audioManager.playBgm());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) audioManager.playBgm();
 });
 menuButton.addEventListener("click", () =>
   setMenuOpen(menuButton.getAttribute("aria-expanded") !== "true"),
@@ -937,6 +959,12 @@ function outsidePayout(event) {
 }
 payoutDialog.addEventListener('pointerdown', event => { payoutBackdropPress = outsidePayout(event); });
 payoutDialog.addEventListener('click', event => {
+  if (event.target.closest('[data-payout-fortune]')) {
+    payoutDialog.close();
+    openFortuneLink(event);
+    $('#drawFortune').focus({preventScroll:true});
+    return;
+  }
   if (event.target.closest('[data-close-payout]')) payoutDialog.close();
   if (payoutBackdropPress && outsidePayout(event)) payoutDialog.close();
   payoutBackdropPress = false;
@@ -962,7 +990,7 @@ async function showPayouts({onlyIfOpen = false} = {}) {
       ${row.status ? `<div class="payout-confirmed"><span aria-hidden="true">✓</span><div><strong>${row.status === 'paid' ? 'Đã chuyển lì xì' : 'Đã nhận thông tin của bạn'}</strong><p>${row.status === 'paid' ? 'Lộc đã về, chúc bạn một năm an vui!' : 'Bạn chờ một chút xíu, Đức sẽ gửi lộc sớm nhé.'}</p></div></div>
         <dl class="payout-bank-receipt"><div><dt>Ngân hàng</dt><dd>${escapeHTML(row.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${escapeHTML(row.account)}</dd></div><div><dt>Chủ tài khoản</dt><dd>${escapeHTML(row.holder)}</dd></div>${row.reference ? `<div><dt>Mã giao dịch</dt><dd>${escapeHTML(row.reference)}</dd></div>` : ''}</dl>
         ${row.status === 'pending' ? '<small class="payout-edit-note">Cần sửa thông tin? Liên hệ Đức trước khi chuyển khoản nhé.</small>' : ''}
-        <button type="button" class="payout-done" data-close-payout>Đã hiểu</button>` :
+        <div class="payout-followup"><p>Đón thêm một lời lành đầu năm?</p><div><button type="button" class="payout-done" data-payout-fortune>Thử gieo một quẻ <span aria-hidden="true">→</span></button><button type="button" class="payout-later" data-close-payout>Để sau</button></div></div>` :
       `<form class="payout-form" data-id="${Number(row.id)}">
         <div class="payout-form-title"><span>Thông tin nhận lì xì</span><small>Chuyển khoản ngân hàng</small></div>
         <label class="payout-bank"><span><i>01</i> Ngân hàng</span><input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
