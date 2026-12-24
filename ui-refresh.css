@@ -922,3 +922,17 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   .hero-actions > a { flex:0 0 auto; min-height:44px; padding:10px 14px; font-size:12px; }
   .hero-actions > .text-link { min-height:38px; padding:8px 2px; }
 }
+#envelopeGrid button::after {
+  width:27%;
+  background-image:url('images/dinh-mui-2027.svg');
+  background-position:center;
+  background-repeat:no-repeat;
+  background-size:auto 65%;
+}
+.wish-tags span::before {
+  width:4.9cqw;
+  background-image:url('images/dinh-mui-2027.svg');
+  background-size:auto 65%;
+}
+@media(max-width:480px) { #envelopeGrid button::after { width:27%; } }
+#play.play-section { margin-top:-52px; }
