@@ -408,7 +408,7 @@ function setupRewardPaperPeel() {
   overlay.className = "paper-peel-overlay";
   overlay.setAttribute("aria-label", "Lớp giấy che lời chúc lì xì");
   overlay.style.setProperty("--peel-x", "100%");
-  overlay.style.setProperty("--peel-y", "0%");
+  overlay.style.setProperty("--peel-y", "58px");
   overlay.innerHTML = `<div class="paper-peel-copy" aria-hidden="true">
     <span class="paper-peel-seal"></span>
     <p class="eyebrow">LỘC XUÂN GỬI ĐẾN BẠN</p>
@@ -425,13 +425,16 @@ function setupRewardPaperPeel() {
   let suppressClick = false;
   let removed = false;
   let finishTimer = 0;
+  const gripOffset = 58;
 
   const setProgress = (next) => {
     progress = Math.max(0, Math.min(1, next));
     overlay.style.setProperty("--peel-x", `${(1 - progress) * 100}%`);
-    overlay.style.setProperty("--peel-y", `${progress * 100}%`);
-    handle.style.left = `calc(${(1 - progress) * 100}% - 62px)`;
-    handle.style.top = `${progress * 100}%`;
+    const height = overlay.clientHeight;
+    overlay.style.setProperty("--peel-y", `${gripOffset + progress * (height - gripOffset)}px`);
+    overlay.style.setProperty("--copy-opacity", String(Math.max(0, 1 - progress * 5)));
+    handle.style.left = `calc(${(1 - progress) * 100}% - 58px)`;
+    handle.style.top = `${gripOffset + progress * (height - gripOffset)}px`;
   };
   const finish = () => {
     if (removed) return;
@@ -462,7 +465,7 @@ function setupRewardPaperPeel() {
     const dy = Math.max(0, event.clientY - startY);
     if (dx + dy > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const diagonalProgress = (dx / rect.width + dy / rect.height) / 2;
+    const diagonalProgress = (dx / rect.width + dy / Math.max(1, rect.height - gripOffset)) / 2;
     setProgress(diagonalProgress);
   };
   const onPointerUp = () => {

@@ -720,7 +720,8 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 .paper-peel-overlay {
   --peel-x:100%;
-  --peel-y:0%;
+  --peel-y:58px;
+  --copy-opacity:1;
   position:absolute; inset:0; z-index:20; overflow:hidden;
   border-radius:inherit; touch-action:none; user-select:none;
   clip-path:polygon(0 0,var(--peel-x) 0,100% var(--peel-y),100% 100%,0 100%);
@@ -738,6 +739,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   position:absolute; inset:0; display:flex; flex-direction:column;
   align-items:center; justify-content:center; padding:50px 28px;
   text-align:center; color:#702332; pointer-events:none;
+  opacity:var(--copy-opacity); transition:opacity .12s linear;
 }
 .paper-peel-seal {
   width:48px; height:48px; margin-bottom:18px; border:1px solid #d9aa58;
@@ -750,8 +752,8 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 .paper-peel-copy > p:last-child { margin:10px 0 0; color:#846d5e; font-size:12px; line-height:1.6; }
 .paper-peel-handle {
-  position:absolute; top:0; left:calc(100% - 62px); z-index:2;
-  width:62px; height:62px; display:grid; place-items:center;
+  position:absolute; top:58px; left:calc(100% - 58px); z-index:2;
+  width:58px; height:58px; display:grid; place-items:center;
   padding:0 0 0 16px; border:0; border-radius:0;
   clip-path:polygon(0 0,100% 0,100% 100%);
   background:linear-gradient(135deg,#fffdf6 0%,#f7e9ce 67%,#c6a878 100%);
@@ -760,7 +762,8 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   cursor:grab; touch-action:none; user-select:none;
   transition:left .36s cubic-bezier(.2,.65,.25,1),top .36s cubic-bezier(.2,.65,.25,1);
 }
-.paper-peel-overlay.is-dragging .paper-peel-handle { cursor:grabbing; transition:none; }
+.paper-peel-overlay.is-dragging .paper-peel-copy,.paper-peel-overlay.is-dragging .paper-peel-handle { transition:none; }
+.paper-peel-overlay.is-dragging .paper-peel-handle { cursor:grabbing; }
 .paper-peel-handle:focus-visible { outline:3px solid #d9a84e; outline-offset:3px; }
 @media(prefers-reduced-motion:reduce) { .paper-peel-overlay,.paper-peel-handle { transition:none; } }
 #resultModal.reward-result .result-modal::before,
