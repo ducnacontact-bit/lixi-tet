@@ -1158,6 +1158,8 @@ $('#payoutList').addEventListener('submit', async event => {
   const qrMode = form.dataset.method === 'qr';
   if (qrMode && !form.qrImage) { toast('Chọn ảnh QR và chờ ảnh hiện ra trước khi gửi nhé.'); return; }
   button.disabled = true;
+  const submitLabel = button.innerHTML;
+  button.textContent = qrMode ? 'Đang kiểm tra và gửi QR…' : 'Đang gửi thông tin…';
   form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = true; });
   try {
     const data = qrMode ? {image:form.qrImage} : Object.fromEntries(new FormData(form));
@@ -1165,7 +1167,7 @@ $('#payoutList').addEventListener('submit', async event => {
     await api('/api/payouts/' + form.dataset.id + (qrMode ? '/qr' : ''), {method:'POST', body:JSON.stringify(data)});
     await showPayouts({onlyIfOpen:true});
     toast('Đã gửi thông tin. Bạn chờ một chút xíu để lộc về nhé!');
-  } catch (error) { toast(error.message); button.disabled = false; form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = false; }); }
+  } catch (error) { toast(error.message); button.innerHTML = submitLabel; button.disabled = false; form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = false; }); }
 });
 
 init().catch((error) => {

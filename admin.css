@@ -80,6 +80,9 @@ button:disabled { opacity:.5; cursor:default; }
 .draw-actions { width:min(100%,560px); }
 .draw-actions input { min-width:0; flex:1; }
 .draw-row-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.panel td button.qr-thumbnail { display:grid; justify-items:center; gap:5px; padding:7px; background:#fffdf8; border:1px solid #eadbc4; color:#802637; }
+.qr-thumbnail img { display:block; width:64px; height:64px; object-fit:contain; background:white; }
+.qr-thumbnail span { font-size:10px; }
 @media(max-width:480px) { .draw-actions { width:100%; flex-wrap:wrap; } .draw-actions input { flex-basis:100%; } }
 #payoutQr { width:min(460px,calc(100% - 28px)); max-height:90dvh; overflow:auto; border:1px solid var(--line); border-radius:22px; padding:28px; background:var(--paper); color:var(--ink); }
 #payoutQr::backdrop { background:#32182199; backdrop-filter:blur(4px); }

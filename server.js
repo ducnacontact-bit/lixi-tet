@@ -10,6 +10,7 @@ import {enabled, rpc, checkConfig, SupabaseStore} from './supabase.js';
 import payouts from './payouts.js';
 import deleteDraws from './delete-draws.js';
 import {validQrImage} from './qr-upload.js';
+import {readBankQr} from './bank-qr.js';
 
 if (process.env.VERCEL && !enabled) throw Error('Set DB_DRIVER=supabase on Vercel');
 if (enabled) {
@@ -191,6 +192,13 @@ app.get('/api/payouts', requireUser, route(async (req,res) => res.json(await pay
 app.post('/api/payouts/:id/qr', requireUser, route(async (req,res) => {
   const id = Number(req.params.id);
   if (!Number.isSafeInteger(id) || id < 1 || !validQrImage(req.body.image)) return res.status(400).json({message:'Chọn ảnh QR PNG, JPG hoặc WebP hợp lệ, tối đa 1 MB.'});
+  const owned = (await payouts('mine',{user:req.session.user.id})).find(row => Number(row.id) === id);
+  if (!owned) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
+  if (owned.status) return res.status(409).json({message:'Bạn đã gửi thông tin nhận tiền cho lượt này rồi.'});
+  const decoded = await readBankQr(req.body.image);
+  const banks = await loadBankCatalog();
+  if (!banks.some(bank => String(bank.bin)===decoded.bin)) return res.status(422).json({message:'Ngân hàng trong QR chưa được hỗ trợ. Vui lòng nhập STK.'});
+  if (decoded.amount !== null && decoded.amount !== Number(owned.item_value)) return res.status(422).json({message:'QR có số tiền khác lì xì đã nhận. Hãy dùng QR nhận tiền không đặt sẵn số tiền hoặc nhập STK.'});
   const holder = String(req.session.user.name || 'Người nhận').slice(0,100);
   if (!await payouts('submitQr',{id,user:req.session.user.id,holder,image:req.body.image})) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
   res.json({ok:true});
@@ -199,7 +207,24 @@ app.get('/api/admin/payouts/:id/uploaded-qr', requireAdmin, route(async (req,res
   res.setHeader('Cache-Control','no-store');
   const item = await payouts('getQr',{id:Number(req.params.id)});
   if (!item?.qr_image || !validQrImage(item.qr_image)) return res.status(404).json({message:'Không tìm thấy ảnh QR nhận tiền.'});
-  res.json({image:item.qr_image});
+  let verification;
+  try { verification = {verified:true,...await readBankQr(item.qr_image)}; }
+  catch (error) { verification = {verified:false,warning:error.message}; }
+  res.json({image:item.qr_image,...verification});
+}));
+app.get('/api/admin/payouts/:id/uploaded-qr-image', requireAdmin, route(async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const item = await payouts('getQr',{id:Number(req.params.id)});
+  if (!item?.qr_image || !validQrImage(item.qr_image)) return res.status(404).send('Không tìm thấy ảnh QR.');
+  const comma=item.qr_image.indexOf(',');
+  res.type(item.qr_image.slice(5,item.qr_image.indexOf(';'))).send(Buffer.from(item.qr_image.slice(comma+1),'base64'));
+}));
+app.get('/api/admin/payouts/:id/qr-verification', requireAdmin, route(async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const item = await payouts('getQr',{id:Number(req.params.id)});
+  if (!item?.qr_image || !validQrImage(item.qr_image)) return res.status(404).json({message:'Không tìm thấy ảnh QR.'});
+  try { res.json({verified:true,...await readBankQr(item.qr_image)}); }
+  catch (error) { res.json({verified:false,warning:error.message}); }
 }));
 app.post('/api/payouts/:id', requireUser, route(async (req,res) => {
   const id = Number(req.params.id);
@@ -341,6 +366,7 @@ app.get('/admin', (req, res) => readFile(path.join(assetRoot, 'admin.html'), 'ut
   .catch(error => res.status(500).send(error.message)));
 app.use((error,req,res,next) => {
   if (res.headersSent) return next(error);
+  if ([422,503].includes(error.status)) return res.status(error.status).json({message:error.message});
   if (error.type === 'entity.too.large' || error.status === 413) {
     return res.status(413).json({
       message:'Ảnh QR quá lớn. Vui lòng chọn ảnh PNG, JPG hoặc WebP tối đa 1 MB rồi gửi lại.',

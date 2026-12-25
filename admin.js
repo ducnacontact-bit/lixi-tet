@@ -136,9 +136,9 @@ async function loadPayouts() {
     $('#payoutsTable').innerHTML = rows.map(row => `<tr>
       <td>${escapeHTML(row.name || row.email || 'Người chơi')}<br><small>Lượt #${Number(row.id)}</small></td>
       <td>${Number(row.item_value).toLocaleString('vi-VN')} ₫</td>
-      <td>${row.bank === 'QR_UPLOAD' ? 'Ảnh QR nhận tiền' : escapeHTML(row.bank)}</td><td>${escapeHTML(row.account || '—')}</td><td>${escapeHTML(row.holder)}</td>
+      <td>${row.bank === 'QR_UPLOAD' ? `<button type="button" class="payout-qr qr-thumbnail" data-id="${Number(row.id)}"><img src="${appPath('/api/admin/payouts/' + Number(row.id) + '/uploaded-qr-image')}" loading="lazy" alt="QR đã gửi"><span>Xem ảnh QR</span></button>` : escapeHTML(row.bank)}</td><td>${escapeHTML(row.account || '—')}</td><td>${escapeHTML(row.holder)}</td>
       <td>${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}<br><small>${escapeHTML(row.reference || '')}</small></td>
-      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="payout-qr" data-id="${Number(row.id)}">QR chuyển tiền</button> <button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
+      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="payout-qr" data-id="${Number(row.id)}">${row.bank === 'QR_UPLOAD' ? 'Xem QR đã gửi' : 'QR chuyển tiền'}</button> <button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="7">Chưa có yêu cầu nhận tiền.</td></tr>';
     labelRows('#payoutsTable');
   } catch (error) { $('#payoutError').textContent = error.message; }
@@ -180,13 +180,20 @@ async function showPayoutQr(id) {
       $('#copyQrMemo').onclick = async () => {
         try { await navigator.clipboard.writeText(item.description); toast('Đã copy nội dung chuyển khoản'); } catch { toast('Hãy chọn và copy nội dung trong ô phía trên.'); }
       };
-      const uploaded = await api('/api/admin/payouts/' + id + '/uploaded-qr');
-      if (request !== qrRequest || !dialog.open) return;
       const image = $('#qrImage');
+      $('#qrStatus').textContent = 'Đang kiểm tra mã VietQR…';
       image.onload = () => { if (request === qrRequest && dialog.open) { image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; } };
       image.onerror = () => { if (request === qrRequest && dialog.open) $('#qrPlaceholder').textContent = 'Không mở được ảnh QR.'; };
-      image.src = uploaded.image;
+      image.src = appPath('/api/admin/payouts/' + id + '/uploaded-qr-image');
       $('#downloadPayoutQr').onclick = () => downloadReceivingQr(image,id,item.amount);
+      api('/api/admin/payouts/' + id + '/qr-verification').then(uploaded => {
+        if (request !== qrRequest || !dialog.open) return;
+        $('#qrStatus').textContent = uploaded.verified
+          ? `Đúng cấu trúc VietQR · BIN ${uploaded.bin} · TK ${uploaded.account}${uploaded.amount !== null ? ' · QR ghi sẵn ' + Number(uploaded.amount).toLocaleString('vi-VN') + ' ₫' : ''}. Kiểm tra tên và số tiền trong app ngân hàng trước khi chuyển.`
+          : 'Chưa xác thực được QR này: ' + uploaded.warning + ' Hãy đối chiếu người nhận trước khi chuyển.';
+      }).catch(() => {
+        if (request === qrRequest && dialog.open) $('#qrStatus').textContent = 'Chưa kiểm tra được QR. Hãy đối chiếu người nhận và số tiền trong ứng dụng ngân hàng.';
+      });
       return;
     }
     const banks = payoutBanks || await api('/api/admin/payout-banks');
