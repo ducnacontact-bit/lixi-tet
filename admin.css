@@ -355,3 +355,50 @@ th { color:#7c6650; font-size:10px; }
   .panel td[colspan] { color:#7b6651; }
   .activity-panel td:nth-child(4),.activity-panel td:nth-child(5),.activity-panel td:nth-child(6) { font-size:11px; }
 }
+
+/* QR transfer sheet and an intentional loading state. */
+#payoutQr { position:fixed; width:min(480px,calc(100% - 28px)); margin:auto; max-height:calc(100dvh - 36px); padding:28px; background:#fffdf8; border:1px solid #dcc6a4; border-radius:22px; box-shadow:0 25px 100px #32182145; scrollbar-width:thin; scrollbar-color:#d1b895 transparent; }
+#payoutQr::backdrop { background:#38232999; backdrop-filter:blur(5px); }
+#payoutQr > .qr-close-form { position:absolute; top:12px; right:12px; margin:0; }
+#payoutQr .qr-close { position:static; display:grid; place-items:center; width:36px; height:36px; min-height:36px; padding:0; border:1px solid #e9ddca; border-radius:50%; background:#fffaf0; color:#843243; font:23px/1 Arial,sans-serif; transform:none; box-shadow:none; -webkit-tap-highlight-color:transparent; }
+#payoutQr .qr-close:focus { outline:none; }
+#payoutQr .qr-close:focus-visible { outline:none; box-shadow:0 0 0 3px #9d2d3b30; }
+.admin-qr-heading { padding:8px 25px 19px; border-bottom:1px solid #eee2cf; text-align:center; }
+.admin-qr-heading .section-kicker { font-size:8px; color:#927045; letter-spacing:.15em; }
+#payoutQr .admin-qr-heading h2 { font-size:22px; line-height:1.4; margin:8px 0 0; color:#63333c; }
+.admin-qr-heading > p:last-child { margin:7px 0 0; font-size:11px; color:#947b61; }
+#payoutQr .qr-recipient { margin:20px 0 14px; gap:5px; }
+#payoutQr .qr-recipient b { font-size:32px; color:#8a2d3d; }
+#payoutQr .qr-image-wrap { width:min(240px,100%); min-height:220px; padding:13px; margin:15px auto 12px; border:1px solid #e6d9c1; box-shadow:0 5px 15px #84633408; border-radius:15px; background:#fff; }
+#payoutQr .qr-settings { padding:2px 13px; background:#fbf7ef; border-color:#e8ddca; }
+#payoutQr .qr-settings label { font-size:11px; color:#80634a; }
+#payoutQr #qrStatus { font-size:11px; line-height:1.75; color:#846c54; }
+#payoutQr #downloadPayoutQr { border-radius:10px; min-height:46px; box-shadow:0 4px 12px #80263713; }
+#payoutQr .qr-footnote { padding-top:14px; border-top:1px solid #eee2cf; font-size:9px; line-height:1.75; }
+#payoutQr.is-loading { width:min(420px,calc(100% - 28px)); }
+#payoutQr.is-loading .qr-footnote { display:none; }
+.admin-qr-loading { display:grid; justify-items:center; padding:24px 12px 6px; text-align:center; }
+.admin-qr-spinner { width:29px; height:29px; border:2px solid #e9d8ba; border-top-color:#8a2d3d; border-radius:50%; animation:admin-qr-spin .9s linear infinite; margin-bottom:15px; }
+.admin-qr-loading strong { font-size:13px; font-weight:600; color:#72513e; }
+.admin-qr-loading > p { margin:6px 0 17px; color:#947b61; font-size:11px; }
+.admin-qr-skeleton { width:100%; display:grid; gap:8px; padding:17px; border:1px solid #ede0c9; border-radius:11px; background:#fcf7ec; }
+.admin-qr-skeleton i { height:7px; border-radius:4px; background:#e9deca; animation:admin-qr-pulse 1.3s ease-in-out infinite alternate; }
+.admin-qr-skeleton i:nth-child(2) { width:75%; animation-delay:.15s; }
+.admin-qr-skeleton i:nth-child(3) { width:50%; animation-delay:.3s; }
+.admin-qr-error { padding:25px 10px 10px; text-align:center; }
+.admin-qr-error strong { color:#8a2d3d; font-size:14px; }
+.admin-qr-error p { font-size:12px; line-height:1.8; }
+.panel td button.delete-payout { color:#a44d51; background:#fff7f2; border-color:#e8cbc4; }
+.panel td button.delete-payout:hover { background:#f9e9e0; color:#8a2d3d; }
+@keyframes admin-qr-spin { to { transform:rotate(360deg); } }
+@keyframes admin-qr-pulse { to { opacity:.4; } }
+@media(max-width:760px) { .payout-row-actions .delete-payout { flex:0 0 auto; min-width:48px; } }
+@media(max-width:480px) {
+  #payoutQr { width:calc(100% - 28px); padding:23px 18px 19px; border-radius:19px; }
+  #payoutQr .admin-qr-heading h2 { font-size:20px; }
+  .admin-qr-heading { padding:10px 21px 17px; }
+  .admin-qr-heading > p:last-child { font-size:10px; }
+  #payoutQr .qr-image-wrap { width:min(220px,100%); min-height:200px; }
+  #payoutQrContent input,#payoutQrContent select { font-size:16px; }
+}
+@media(prefers-reduced-motion:reduce) { .admin-qr-spinner,.admin-qr-skeleton i { animation:none; } }

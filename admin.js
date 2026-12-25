@@ -146,7 +146,7 @@ function renderPayouts() {
       <td><strong class="table-amount">${Number(row.item_value).toLocaleString('vi-VN')} ₫</strong></td>
       <td>${row.bank === 'QR_UPLOAD' ? `<button type="button" class="payout-qr qr-thumbnail" data-id="${Number(row.id)}"><img src="${appPath('/api/admin/payouts/' + Number(row.id) + '/uploaded-qr-image')}" loading="lazy" alt="QR đã gửi"><span>Xem ảnh QR</span></button>` : escapeHTML(row.bank)}</td><td>${escapeHTML(row.account || '—')}</td><td>${escapeHTML(row.holder)}</td>
       <td><span class="payment-state ${row.status === 'paid' ? 'is-paid' : 'is-pending'}">${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}</span><small class="recipient-code">${escapeHTML(row.reference || '')}</small></td>
-      <td><div class="payout-row-actions">${row.status === 'paid' ? '<span class="completed-note">Đã hoàn tất</span>' : `<button class="payout-qr" data-id="${Number(row.id)}">${row.bank === 'QR_UPLOAD' ? 'Xem QR' : 'QR chuyển tiền'}</button><button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</div></td>
+      <td><div class="payout-row-actions">${row.status === 'paid' ? '<span class="completed-note">Đã hoàn tất</span>' : `<button class="payout-qr" data-id="${Number(row.id)}">${row.bank === 'QR_UPLOAD' ? 'Xem QR' : 'QR chuyển tiền'}</button><button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}<button type="button" class="delete-payout" data-id="${Number(row.id)}">Xóa</button></div></td>
     </tr>`).join('') || '<tr><td colspan="7">Không có yêu cầu phù hợp.</td></tr>';
     labelRows('#payoutsTable');
 }
@@ -216,7 +216,9 @@ async function showPayoutQr(id) {
   const request = ++qrRequest;
   const dialog = $('#payoutQr');
   const content = $('#payoutQrContent');
-  content.textContent = 'Đang chuẩn bị QR…';
+  dialog.classList.add('is-loading');
+  content.setAttribute('aria-busy','true');
+  content.innerHTML = `<div class="admin-qr-loading" role="status"><span class="admin-qr-spinner" aria-hidden="true"></span><strong>Đang chuẩn bị mã chuyển lộc</strong><p>Số tiền và lời chúc sẽ được điền sẵn.</p><div class="admin-qr-skeleton" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
   if (!dialog.open) dialog.showModal();
   try {
     const item = await api('/api/admin/payouts/' + id + '/qr');
@@ -282,7 +284,14 @@ async function showPayoutQr(id) {
     $('#qrDescription').onchange = updateQr;
     $('#downloadPayoutQr').onclick = () => downloadReceivingQr($('#qrImage'),id,item.amount);
     updateQr();
-  } catch (error) { if (request === qrRequest) content.textContent = error.message; }
+  } catch (error) {
+    if (request === qrRequest && dialog.open) {
+      content.innerHTML = `<div class="admin-qr-error" role="alert"><strong>Chưa chuẩn bị được QR</strong><p>${escapeHTML(error.message)}</p><button type="button" class="button ghost" id="retryPayoutQr">Thử lại</button></div>`;
+      $('#retryPayoutQr').onclick = () => showPayoutQr(id);
+    }
+  } finally {
+    if (request === qrRequest) { dialog.classList.remove('is-loading'); content.setAttribute('aria-busy','false'); }
+  }
 }
 
 async function boot() {
@@ -376,6 +385,18 @@ $('#dashboardView').onclick = async event => {
   if (!button || saving) return;
   const {edit, id} = button.dataset;
   if (edit) return editItem(edit, id);
+  if (button.matches('.delete-payout')) {
+    const item = payoutRows.find(row => Number(row.id) === Number(id));
+    if (!item || !confirm(`Xóa yêu cầu nhận tiền #${id} của ${item.name || item.holder || 'người chơi'} khỏi danh sách admin?\nLịch sử và trạng thái thanh toán vẫn được giữ; thao tác này không mở thêm lượt nhận.`)) return;
+    saving = button.disabled = true;
+    try {
+      await api('/api/admin/payouts/' + id,{method:'DELETE'});
+      await loadPayouts();
+      toast('Đã xóa yêu cầu khỏi danh sách quản trị');
+    } catch (error) { toast(error.message); }
+    finally { saving = button.disabled = false; }
+    return;
+  }
   if (button.matches('.payout-qr')) return showPayoutQr(id);
   if (button.matches('.mark-paid')) {
     const reference = prompt('Chỉ xác nhận sau khi đã chuyển khoản thành công. Nhập mã giao dịch ngân hàng:');

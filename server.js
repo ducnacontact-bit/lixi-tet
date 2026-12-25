@@ -237,6 +237,12 @@ app.post('/api/payouts/:id', requireUser, route(async (req,res) => {
   res.json({ok:true});
 }));
 app.get('/api/admin/payouts', requireAdmin, route(async (req,res) => res.json(await payouts('list'))));
+app.delete('/api/admin/payouts/:id', requireAdmin, route(async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({message:'Mã yêu cầu không hợp lệ.'});
+  if (!await payouts('archive',{id})) return res.status(404).json({message:'Yêu cầu đã được xóa khỏi danh sách.'});
+  res.json({ok:true});
+}));
 let bankCatalogCache;
 let bankCatalogExpires = 0;
 let bankCatalogRequest;
