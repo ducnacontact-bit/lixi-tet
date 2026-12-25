@@ -166,9 +166,24 @@ $('#searchPayouts').oninput = renderPayouts;
 document.querySelectorAll('[data-payout-filter]').forEach(button => {
   button.onclick = () => { payoutFilter = button.dataset.payoutFilter; renderPayouts(); };
 });
-document.querySelectorAll('.admin-nav a').forEach(link => {
-  link.addEventListener('click', () => {
-    document.querySelectorAll('.admin-nav a').forEach(node => node.classList.toggle('is-active',node === link));
+document.querySelectorAll('.admin-nav a,.admin-brand').forEach(link => {
+  const targetId = link.getAttribute('href').split('#')[1];
+  // A root <base> makes bare #links resolve to the player page.
+  const destination = window.location.pathname + window.location.search + '#' + targetId;
+  link.setAttribute('href',destination);
+  link.addEventListener('click', event => {
+    if (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    event.preventDefault();
+    history.replaceState(null,'',destination);
+    document.querySelectorAll('.admin-nav a').forEach(node => {
+      const active = node.getAttribute('href').endsWith('#' + targetId);
+      node.classList.toggle('is-active',active);
+      if (active) node.setAttribute('aria-current','location');
+      else node.removeAttribute('aria-current');
+    });
+    target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',block:'start'});
   });
 });
 
