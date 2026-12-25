@@ -716,15 +716,31 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   background:radial-gradient(ellipse at center,#fffdf7 32%,#fcf3e2 100%);
   border:1px solid #d6c3a4; border-radius:16px;
   box-shadow:0 20px 60px #2c11152e;
-  transform-origin:top center;
-  animation:rewardPaperUnfold .82s cubic-bezier(.2,.78,.22,1) both;
+  animation:none;
 }
-@keyframes rewardPaperUnfold {
-  0% { opacity:0; transform:perspective(900px) rotateX(-68deg) scaleY(.42) translateY(-18px); filter:brightness(.82); }
-  62% { opacity:1; transform:perspective(900px) rotateX(7deg) scaleY(1.025) translateY(0); filter:brightness(1.04); }
-  82% { transform:perspective(900px) rotateX(-2deg) scaleY(.995); filter:brightness(1); }
-  100% { opacity:1; transform:perspective(900px) rotateX(0) scaleY(1); filter:none; }
+#resultModal.reward-result { align-items:flex-start; padding:clamp(18px,5vh,42px) 20px 18px; }
+#resultModal.reward-result .result-modal.paper-rolling {
+  height:172px; overflow:hidden; border-radius:24px 24px 12px 12px;
+  transition:height 70ms linear; will-change:height;
+  box-shadow:0 20px 60px #2c11152e,0 8px 0 -3px #e7d2ad,0 13px 0 -6px #c9a878;
 }
+#resultModal.reward-result .result-modal.paper-rolling.is-unrolled {
+  border-radius:16px; overflow-y:auto;
+  box-shadow:0 20px 60px #2c11152e;
+}
+.paper-roll-hint {
+  position:relative; display:flex; align-items:center; justify-content:center;
+  min-height:32px; margin:-2px auto 8px; padding:6px 12px;
+  border-block:1px solid #d8bd8c88; color:#806442;
+  font-size:10px; font-weight:600; letter-spacing:.025em; text-wrap:balance;
+}
+.paper-roll-hint::before,.paper-roll-hint::after {
+  content:""; position:absolute; top:50%; width:8px; height:8px;
+  border:1px solid #c6a775; border-radius:50%; background:#fff9ed;
+  transform:translateY(-50%);
+}
+.paper-roll-hint::before { left:-4px; }
+.paper-roll-hint::after { right:-4px; }
 #resultModal.reward-result .result-modal::before,
 #resultModal.reward-result .result-modal::after {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
@@ -1176,10 +1192,4 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
 #selectionStatus.is-sold-out {
   color:#8b2534; border-color:#d9a84e; background:#fff0dc;
   font-weight:700; white-space:normal; text-wrap:balance;
-}
-#envelopeGrid .mini-envelope.is-sold-out {
-  cursor:not-allowed; filter:saturate(.62) brightness(.88);
-}
-#envelopeGrid .mini-envelope.is-sold-out:is(:hover,:focus-visible) {
-  transform:none; box-shadow:0 12px 20px #54121d1a;
 }

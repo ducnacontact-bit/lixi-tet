@@ -21,6 +21,7 @@ let rewardStateChecked = false;
 let rewardRecovery = null;
 let rewardCatalog = [];
 let rewardCatalogReady = false;
+let paperUnrollCleanup = null;
 let bankCatalog = [];
 let bankCatalogRequest;
 function loadBankSuggestions() {
@@ -234,7 +235,6 @@ function updateRewardAvailability() {
   }
   $$(".mini-envelope").forEach((card) => {
     card.setAttribute("aria-disabled", String(soldOut));
-    card.classList.toggle("is-sold-out", soldOut);
   });
   return soldOut;
 }
@@ -388,6 +388,8 @@ function restoreReward() {
 }
 
 function openModal(content, reward = null) {
+  paperUnrollCleanup?.();
+  paperUnrollCleanup = null;
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
   $('#downloadResult').textContent = reward ? 'Nhập STK để nhận lì xì' : 'Tải kết quả ↓';
@@ -396,10 +398,88 @@ function openModal(content, reward = null) {
   $("#shareStory").hidden = !reward;
   $("#shareFacebook").hidden = !reward;
   $("#resultModal").hidden = false;
-  if (reward) requestAnimationFrame(celebrateReward);
+  if (reward) setupRewardPaperRoll();
   $("#closeModal").focus({ preventScroll: true });
 }
+
+function setupRewardPaperRoll() {
+  const modal = $("#resultModal .result-modal");
+  const hint = document.createElement("p");
+  hint.className = "paper-roll-hint";
+  hint.setAttribute("aria-live", "polite");
+  hint.textContent = "Lăn chuột xuống hoặc vuốt lên để mở cuộn thư";
+  modal.insertBefore(hint, $("#modalContent"));
+
+  const maxHeight = Math.max(172, Math.min(modal.scrollHeight, innerHeight - 72));
+  const startHeight = Math.min(172, maxHeight);
+  let height = startHeight;
+  let touchY = null;
+  let opened = false;
+  modal.classList.add("paper-rolling");
+  modal.style.height = `${startHeight}px`;
+  modal.style.overflowY = "hidden";
+
+  const finish = () => {
+    if (opened) return;
+    opened = true;
+    height = maxHeight;
+    modal.style.height = `${maxHeight}px`;
+    modal.style.overflowY = "auto";
+    modal.classList.add("is-unrolled");
+    hint.textContent = "Cuộn thư đã mở · lời chúc dành riêng cho bạn";
+    requestAnimationFrame(celebrateReward);
+  };
+  const unroll = (distance) => {
+    if (opened || distance <= 0) return;
+    height = Math.min(maxHeight, height + distance);
+    modal.style.height = `${height}px`;
+    if (height >= maxHeight - 1) finish();
+  };
+  const onWheel = (event) => {
+    if (opened) return;
+    event.preventDefault();
+    if (event.deltaY > 0) unroll(Math.min(event.deltaY, 160) * 1.45);
+  };
+  const onTouchStart = (event) => {
+    if (!opened && event.touches.length === 1) touchY = event.touches[0].clientY;
+  };
+  const onTouchMove = (event) => {
+    if (opened || touchY === null || event.touches.length !== 1) return;
+    const nextY = event.touches[0].clientY;
+    const distance = touchY - nextY;
+    touchY = nextY;
+    event.preventDefault();
+    unroll(distance * 1.5);
+  };
+  const onTouchEnd = () => { touchY = null; };
+  const onKeyDown = (event) => {
+    if (opened || !["ArrowDown", "PageDown", " "].includes(event.key)) return;
+    event.preventDefault();
+    unroll(event.key === "PageDown" ? 150 : 100);
+  };
+  modal.addEventListener("wheel", onWheel, {passive:false});
+  modal.addEventListener("touchstart", onTouchStart, {passive:true});
+  modal.addEventListener("touchmove", onTouchMove, {passive:false});
+  modal.addEventListener("touchend", onTouchEnd, {passive:true});
+  modal.addEventListener("touchcancel", onTouchEnd, {passive:true});
+  modal.addEventListener("keydown", onKeyDown);
+  paperUnrollCleanup = () => {
+    modal.removeEventListener("wheel", onWheel);
+    modal.removeEventListener("touchstart", onTouchStart);
+    modal.removeEventListener("touchmove", onTouchMove);
+    modal.removeEventListener("touchend", onTouchEnd);
+    modal.removeEventListener("touchcancel", onTouchEnd);
+    modal.removeEventListener("keydown", onKeyDown);
+    hint.remove();
+    modal.classList.remove("paper-rolling", "is-unrolled");
+    modal.style.removeProperty("height");
+    modal.style.removeProperty("overflow-y");
+  };
+}
+
 function closeModal() {
+  paperUnrollCleanup?.();
+  paperUnrollCleanup = null;
   $("#resultModal").hidden = true;
   revealEnvelopes();
 }
