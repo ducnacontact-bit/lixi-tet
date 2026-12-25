@@ -97,7 +97,7 @@ async function api(url, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    if (response.status === 413) throw Error('Ảnh QR quá lớn. Chọn ảnh tối đa 1 MB rồi gửi lại.');
+    if (response.status === 413) throw Error('Ảnh QR chưa được tối ưu để gửi. Hãy chọn lại ảnh tối đa 5 MB hoặc dùng Nhập STK.');
     if (response.status === 404) throw Error('Máy chủ chưa cập nhật tính năng này. Vui lòng thử lại sau.');
     throw Error('Máy chủ chưa trả được kết quả (HTTP ' + response.status + '). Vui lòng thử lại.');
   }
@@ -1028,7 +1028,7 @@ async function showPayouts({onlyIfOpen = false, submitted = false} = {}) {
         <label><span><i>02</i> Số tài khoản</span><input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản của bạn"></label>
         <label><span><i>03</i> Tên chủ tài khoản</span><input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tự chuyển thành IN HOA, không dấu.</small></label>
         </fieldset>
-        <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>Lưu QR nhận tiền từ ứng dụng ngân hàng rồi chọn ảnh tại đây. PNG, JPG, WebP · tối đa 1 MB.</small></label><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn" hidden><p class="payout-upload-note" role="status"></p></fieldset>
+        <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>PNG, JPG, WebP · ảnh gốc tối đa 5 MB. Web tự tối ưu ảnh trước khi gửi, không cắt mất QR.</small></label><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn" hidden><p class="payout-upload-note" role="status"></p></fieldset>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
         <p class="payout-submit-status" role="status" aria-live="polite" hidden></p>
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
@@ -1055,6 +1055,42 @@ $('#payoutList').addEventListener('click', event => {
   });
   hideBankSuggestions();
 });
+async function optimizeQrUpload(file) {
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type)) throw Error('Chỉ nhận ảnh PNG, JPG hoặc WebP. Bạn chọn lại ảnh QR từ ngân hàng nhé.');
+  if (file.size > 5 * 1024 * 1024) throw Error(`Ảnh của bạn ${(file.size / 1024 / 1024).toFixed(1)} MB, vượt giới hạn 5 MB. Hãy chọn ảnh nhỏ hơn hoặc dùng Nhập STK.`);
+  const asDataUrl = blob => new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('Không đọc được ảnh. Bạn chọn lại nhé.'));
+    reader.readAsDataURL(blob);
+  });
+  if (file.size <= 1024 * 1024) return asDataUrl(file);
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve,reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(Error('Ảnh bị lỗi hoặc không mở được. Hãy chọn lại ảnh QR khác.'));
+      image.src = url;
+    });
+    const scale = Math.min(1,2000 / Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1,Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1,Math.round(image.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw Error('Điện thoại chưa xử lý được ảnh. Bạn thử ảnh nhỏ hơn hoặc nhập STK nhé.');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const encode = (type,quality) => new Promise(resolve => canvas.toBlob(resolve,type,quality));
+    let optimized = await encode('image/png');
+    if (optimized && optimized.size <= 1024 * 1024) return asDataUrl(optimized);
+    for (const quality of [.92,.85,.76,.65]) {
+      optimized = await encode('image/jpeg',quality);
+      if (optimized && optimized.size <= 1024 * 1024) return asDataUrl(optimized);
+    }
+    throw Error('Ảnh quá nhiều chi tiết, chưa tối ưu được. Hãy dùng ảnh QR chụp gần hơn hoặc nhập STK.');
+  } finally { URL.revokeObjectURL(url); }
+}
 $('#payoutList').addEventListener('change', async event => {
   const input = event.target;
   if (input.name !== 'qrFile') return;
@@ -1066,24 +1102,21 @@ $('#payoutList').addEventListener('change', async event => {
   preview.removeAttribute('src');
   const file = input.files[0];
   if (!file) { note.textContent = ''; return; }
-  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 1024 * 1024) {
-    note.textContent = 'Chọn ảnh PNG, JPG hoặc WebP, tối đa 1 MB.';
-    input.value = '';
-    return;
-  }
-  note.textContent = 'Đang đọc ảnh QR…';
+  form.querySelector('.payout-submit-status')?.setAttribute('hidden','');
+  note.textContent = file.size > 1024 * 1024 ? 'Đang tối ưu ảnh QR, bạn chờ một chút nhé…' : 'Đang đọc ảnh QR…';
   try {
-    const data = await new Promise((resolve,reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(Error('Không đọc được ảnh. Bạn chọn lại nhé.'));
-      reader.readAsDataURL(file);
-    });
+    const data = await optimizeQrUpload(file);
     if (input.files[0] !== file) return;
-    preview.onload = () => { if (input.files[0] === file) { form.qrImage = data; preview.hidden = false; note.textContent = 'Kiểm tra đúng QR nhận tiền của bạn trước khi gửi nhé.'; } };
-    preview.onerror = () => { form.qrImage = null; note.textContent = 'Ảnh không hợp lệ. Bạn chọn ảnh QR khác nhé.'; };
+    preview.onload = () => { if (input.files[0] === file) { form.qrImage = data; preview.hidden = false; note.textContent = file.size > 1024 * 1024 ? 'Đã tối ưu ảnh. Kiểm tra QR vẫn rõ nét rồi bấm gửi nhé.' : 'Kiểm tra đúng QR nhận tiền của bạn trước khi gửi nhé.'; } };
+    preview.onerror = () => { if (input.files[0] === file) { form.qrImage = null; note.textContent = 'Ảnh không hợp lệ. Bạn chọn ảnh QR khác nhé.'; payoutFeedback(form,note.textContent); } };
     preview.src = data;
-  } catch (error) { note.textContent = error.message; }
+  } catch (error) {
+    if (input.files[0] !== file) return;
+    note.textContent = error.message;
+    payoutFeedback(form,error.message);
+    toast(error.message);
+    input.value = '';
+  }
 });
 function matchingBanks(query) {
   const key = value => normalizeAccountHolder(value || '').replace(/[^A-Z0-9]/g,'');

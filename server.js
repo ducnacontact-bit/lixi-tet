@@ -191,7 +191,7 @@ app.post('/api/draw/fortune', requireUser, route(async (req,res) => {
 app.get('/api/payouts', requireUser, route(async (req,res) => res.json(await payouts('mine',{user:req.session.user.id}))));
 app.post('/api/payouts/:id/qr', requireUser, route(async (req,res) => {
   const id = Number(req.params.id);
-  if (!Number.isSafeInteger(id) || id < 1 || !validQrImage(req.body.image)) return res.status(400).json({message:'Chọn ảnh QR PNG, JPG hoặc WebP hợp lệ, tối đa 1 MB.'});
+  if (!Number.isSafeInteger(id) || id < 1 || !validQrImage(req.body.image)) return res.status(400).json({message:'Ảnh QR không hợp lệ hoặc chưa được tối ưu. Hãy chọn lại ảnh PNG, JPG hoặc WebP tối đa 5 MB để web xử lý trước khi gửi.'});
   const owned = (await payouts('mine',{user:req.session.user.id})).find(row => Number(row.id) === id);
   if (!owned) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
   if (owned.status) return res.status(409).json({message:'Bạn đã gửi thông tin nhận tiền cho lượt này rồi.'});
@@ -393,7 +393,7 @@ app.use((error,req,res,next) => {
   if ([422,503].includes(error.status)) return res.status(error.status).json({message:error.message});
   if (error.type === 'entity.too.large' || error.status === 413) {
     return res.status(413).json({
-      message:'Ảnh QR quá lớn. Vui lòng chọn ảnh PNG, JPG hoặc WebP tối đa 1 MB rồi gửi lại.',
+      message:'Ảnh QR gửi lên chưa được tối ưu. Hãy chọn lại ảnh gốc tối đa 5 MB hoặc dùng Nhập STK.',
       code:'QR_UPLOAD_TOO_LARGE'
     });
   }
