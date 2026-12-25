@@ -21,7 +21,7 @@ let rewardStateChecked = false;
 let rewardRecovery = null;
 let rewardCatalog = [];
 let rewardCatalogReady = false;
-let paperUnrollCleanup = null;
+let paperPeelCleanup = null;
 let bankCatalog = [];
 let bankCatalogRequest;
 function loadBankSuggestions() {
@@ -388,8 +388,8 @@ function restoreReward() {
 }
 
 function openModal(content, reward = null) {
-  paperUnrollCleanup?.();
-  paperUnrollCleanup = null;
+  paperPeelCleanup?.();
+  paperPeelCleanup = null;
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
   $('#downloadResult').textContent = reward ? 'Nhập STK để nhận lì xì' : 'Tải kết quả ↓';
@@ -398,88 +398,105 @@ function openModal(content, reward = null) {
   $("#shareStory").hidden = !reward;
   $("#shareFacebook").hidden = !reward;
   $("#resultModal").hidden = false;
-  if (reward) setupRewardPaperRoll();
+  if (reward) setupRewardPaperPeel();
   $("#closeModal").focus({ preventScroll: true });
 }
 
-function setupRewardPaperRoll() {
+function setupRewardPaperPeel() {
   const modal = $("#resultModal .result-modal");
-  const hint = document.createElement("p");
-  hint.className = "paper-roll-hint";
-  hint.setAttribute("aria-live", "polite");
-  hint.textContent = "Lăn chuột xuống hoặc vuốt lên để mở cuộn thư";
-  modal.insertBefore(hint, $("#modalContent"));
+  const overlay = document.createElement("div");
+  overlay.className = "paper-peel-overlay";
+  overlay.setAttribute("aria-label", "Lớp giấy che lời chúc lì xì");
+  overlay.style.setProperty("--peel-x", "100%");
+  overlay.style.setProperty("--peel-y", "0%");
+  overlay.innerHTML = `<div class="paper-peel-copy" aria-hidden="true">
+    <span class="paper-peel-seal"></span>
+    <p class="eyebrow">LỘC XUÂN GỬI ĐẾN BẠN</p>
+    <h3>Kéo mở lời chúc</h3>
+    <p>Kéo góc giấy phía trên bên phải chéo xuống trái</p>
+    </div><button class="paper-peel-handle" type="button" aria-label="Kéo hoặc nhấn để mở thiệp lì xì"><span aria-hidden="true">↙</span></button>`;
+  modal.append(overlay);
+  const handle = $(".paper-peel-handle", overlay);
+  let startX = 0;
+  let startY = 0;
+  let progress = 0;
+  let dragging = false;
+  let moved = false;
+  let suppressClick = false;
+  let removed = false;
+  let finishTimer = 0;
 
-  const maxHeight = Math.max(172, Math.min(modal.scrollHeight, innerHeight - 72));
-  const startHeight = Math.min(172, maxHeight);
-  let height = startHeight;
-  let touchY = null;
-  let opened = false;
-  modal.classList.add("paper-rolling");
-  modal.style.height = `${startHeight}px`;
-  modal.style.overflowY = "hidden";
-
+  const setProgress = (next) => {
+    progress = Math.max(0, Math.min(1, next));
+    overlay.style.setProperty("--peel-x", `${(1 - progress) * 100}%`);
+    overlay.style.setProperty("--peel-y", `${progress * 100}%`);
+    handle.style.left = `calc(${(1 - progress) * 100}% - 62px)`;
+    handle.style.top = `${progress * 100}%`;
+  };
   const finish = () => {
-    if (opened) return;
-    opened = true;
-    height = maxHeight;
-    modal.style.height = `${maxHeight}px`;
-    modal.style.overflowY = "auto";
-    modal.classList.add("is-unrolled");
-    hint.textContent = "Cuộn thư đã mở · lời chúc dành riêng cho bạn";
-    requestAnimationFrame(celebrateReward);
+    if (removed) return;
+    removed = true;
+    setProgress(1);
+    overlay.classList.remove("is-dragging");
+    overlay.classList.add("is-peeled");
+    handle.disabled = true;
+    finishTimer = window.setTimeout(() => {
+      overlay.remove();
+      requestAnimationFrame(celebrateReward);
+    }, 280);
   };
-  const unroll = (distance) => {
-    if (opened || distance <= 0) return;
-    height = Math.min(maxHeight, height + distance);
-    modal.style.height = `${height}px`;
-    if (height >= maxHeight - 1) finish();
-  };
-  const onWheel = (event) => {
-    if (opened) return;
+  const onPointerDown = (event) => {
+    if (removed || event.button > 0) return;
     event.preventDefault();
-    if (event.deltaY > 0) unroll(Math.min(event.deltaY, 160) * 1.45);
+    dragging = true;
+    moved = false;
+    suppressClick = false;
+    startX = event.clientX;
+    startY = event.clientY;
+    overlay.classList.add("is-dragging");
+    handle.setPointerCapture(event.pointerId);
   };
-  const onTouchStart = (event) => {
-    if (!opened && event.touches.length === 1) touchY = event.touches[0].clientY;
+  const onPointerMove = (event) => {
+    if (!dragging || removed) return;
+    const dx = Math.max(0, startX - event.clientX);
+    const dy = Math.max(0, event.clientY - startY);
+    if (dx + dy > 7) moved = true;
+    const rect = overlay.getBoundingClientRect();
+    const diagonalProgress = (dx / rect.width + dy / rect.height) / 2;
+    setProgress(diagonalProgress);
   };
-  const onTouchMove = (event) => {
-    if (opened || touchY === null || event.touches.length !== 1) return;
-    const nextY = event.touches[0].clientY;
-    const distance = touchY - nextY;
-    touchY = nextY;
-    event.preventDefault();
-    unroll(distance * 1.5);
+  const onPointerUp = () => {
+    if (!dragging || removed) return;
+    dragging = false;
+    suppressClick = moved;
+    overlay.classList.remove("is-dragging");
+    if (progress >= .38) finish();
+    else setProgress(0);
+    if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
   };
-  const onTouchEnd = () => { touchY = null; };
-  const onKeyDown = (event) => {
-    if (opened || !["ArrowDown", "PageDown", " "].includes(event.key)) return;
-    event.preventDefault();
-    unroll(event.key === "PageDown" ? 150 : 100);
+  const onClick = (event) => {
+    if (suppressClick) { event.preventDefault(); return; }
+    finish();
   };
-  modal.addEventListener("wheel", onWheel, {passive:false});
-  modal.addEventListener("touchstart", onTouchStart, {passive:true});
-  modal.addEventListener("touchmove", onTouchMove, {passive:false});
-  modal.addEventListener("touchend", onTouchEnd, {passive:true});
-  modal.addEventListener("touchcancel", onTouchEnd, {passive:true});
-  modal.addEventListener("keydown", onKeyDown);
-  paperUnrollCleanup = () => {
-    modal.removeEventListener("wheel", onWheel);
-    modal.removeEventListener("touchstart", onTouchStart);
-    modal.removeEventListener("touchmove", onTouchMove);
-    modal.removeEventListener("touchend", onTouchEnd);
-    modal.removeEventListener("touchcancel", onTouchEnd);
-    modal.removeEventListener("keydown", onKeyDown);
-    hint.remove();
-    modal.classList.remove("paper-rolling", "is-unrolled");
-    modal.style.removeProperty("height");
-    modal.style.removeProperty("overflow-y");
+  handle.addEventListener("pointerdown", onPointerDown);
+  handle.addEventListener("pointermove", onPointerMove);
+  handle.addEventListener("pointerup", onPointerUp);
+  handle.addEventListener("pointercancel", onPointerUp);
+  handle.addEventListener("click", onClick);
+  paperPeelCleanup = () => {
+    window.clearTimeout(finishTimer);
+    handle.removeEventListener("pointerdown", onPointerDown);
+    handle.removeEventListener("pointermove", onPointerMove);
+    handle.removeEventListener("pointerup", onPointerUp);
+    handle.removeEventListener("pointercancel", onPointerUp);
+    handle.removeEventListener("click", onClick);
+    overlay.remove();
   };
 }
 
 function closeModal() {
-  paperUnrollCleanup?.();
-  paperUnrollCleanup = null;
+  paperPeelCleanup?.();
+  paperPeelCleanup = null;
   $("#resultModal").hidden = true;
   revealEnvelopes();
 }

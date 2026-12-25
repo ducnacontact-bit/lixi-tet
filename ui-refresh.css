@@ -718,29 +718,51 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   box-shadow:0 20px 60px #2c11152e;
   animation:none;
 }
-#resultModal.reward-result { align-items:flex-start; padding:clamp(18px,5vh,42px) 20px 18px; }
-#resultModal.reward-result .result-modal.paper-rolling {
-  height:172px; overflow:hidden; border-radius:24px 24px 12px 12px;
-  transition:height 70ms linear; will-change:height;
-  box-shadow:0 20px 60px #2c11152e,0 8px 0 -3px #e7d2ad,0 13px 0 -6px #c9a878;
+.paper-peel-overlay {
+  --peel-x:100%;
+  --peel-y:0%;
+  position:absolute; inset:0; z-index:20; overflow:hidden;
+  border-radius:inherit; touch-action:none; user-select:none;
+  clip-path:polygon(0 0,var(--peel-x) 0,100% var(--peel-y),100% 100%,0 100%);
+  background:linear-gradient(145deg,#fffdf5ee,#f7ecd8ee 55%,#fffaf0ee),var(--mai) center/100% 100%,#fff9ed;
+  box-shadow:inset 0 0 0 7px #fff9ed,inset 0 0 0 8px #d9bd8d;
+  transition:clip-path .36s cubic-bezier(.2,.65,.25,1),opacity .28s ease,filter .28s ease;
 }
-#resultModal.reward-result .result-modal.paper-rolling.is-unrolled {
-  border-radius:16px; overflow-y:auto;
-  box-shadow:0 20px 60px #2c11152e;
+.paper-peel-overlay::before {
+  content:""; position:absolute; inset:12px; border:1px solid #d7bd8b88;
+  border-radius:12px; pointer-events:none;
 }
-.paper-roll-hint {
-  position:relative; display:flex; align-items:center; justify-content:center;
-  min-height:32px; margin:-2px auto 8px; padding:6px 12px;
-  border-block:1px solid #d8bd8c88; color:#806442;
-  font-size:10px; font-weight:600; letter-spacing:.025em; text-wrap:balance;
+.paper-peel-overlay.is-dragging { transition:none; }
+.paper-peel-overlay.is-peeled { opacity:0; filter:brightness(1.08); pointer-events:none; }
+.paper-peel-copy {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:50px 28px;
+  text-align:center; color:#702332; pointer-events:none;
 }
-.paper-roll-hint::before,.paper-roll-hint::after {
-  content:""; position:absolute; top:50%; width:8px; height:8px;
-  border:1px solid #c6a775; border-radius:50%; background:#fff9ed;
-  transform:translateY(-50%);
+.paper-peel-seal {
+  width:48px; height:48px; margin-bottom:18px; border:1px solid #d9aa58;
+  border-radius:50%; background:#802637 url('images/mui-seal.svg?v=3') center/74% no-repeat;
+  box-shadow:0 4px 12px #74203028;
 }
-.paper-roll-hint::before { left:-4px; }
-.paper-roll-hint::after { right:-4px; }
+.paper-peel-copy .eyebrow { margin:0 0 10px; color:#987447; font-size:10px; }
+.paper-peel-copy h3 {
+  margin:0; color:#802637; font:italic 500 clamp(24px,5vw,34px)/1.25 var(--display-vi,Georgia,serif);
+}
+.paper-peel-copy > p:last-child { margin:10px 0 0; color:#846d5e; font-size:12px; line-height:1.6; }
+.paper-peel-handle {
+  position:absolute; top:0; left:calc(100% - 62px); z-index:2;
+  width:62px; height:62px; display:grid; place-items:center;
+  padding:0 0 0 16px; border:0; border-radius:0;
+  clip-path:polygon(0 0,100% 0,100% 100%);
+  background:linear-gradient(135deg,#fffdf6 0%,#f7e9ce 67%,#c6a878 100%);
+  color:#8a6131; font:700 22px/1 'Be Vietnam Pro',sans-serif;
+  filter:drop-shadow(-4px 5px 5px #54121d55);
+  cursor:grab; touch-action:none; user-select:none;
+  transition:left .36s cubic-bezier(.2,.65,.25,1),top .36s cubic-bezier(.2,.65,.25,1);
+}
+.paper-peel-overlay.is-dragging .paper-peel-handle { cursor:grabbing; transition:none; }
+.paper-peel-handle:focus-visible { outline:3px solid #d9a84e; outline-offset:3px; }
+@media(prefers-reduced-motion:reduce) { .paper-peel-overlay,.paper-peel-handle { transition:none; } }
 #resultModal.reward-result .result-modal::before,
 #resultModal.reward-result .result-modal::after {
   content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
@@ -756,7 +778,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   background:#802637 url('images/mui-seal.svg?v=3') center/78% no-repeat;
   font-size:0;
 }
-.reward-result .modal-close { width:42px; height:42px; top:10px; right:10px; font-size:22px; }
+.reward-result .modal-close { z-index:30; width:42px; height:42px; top:10px; right:10px; font-size:22px; }
 .reward-result .eyebrow { margin:0; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#846443; }
 .reward-result .modal-amount { font:500 clamp(32px,10vw,54px)/1.25 var(--display-vi); color:#821f2e; margin:12px 0 4px; }
 .reward-result .modal-title { font:italic 400 clamp(21px,5vw,25px)/1.4 var(--display-vi); margin:0; }
