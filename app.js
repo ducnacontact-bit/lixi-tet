@@ -453,10 +453,10 @@ function setupRewardPaperPeel() {
     const reach = 32 + (h - 32) * spread;
     const top = w - Math.max(0, progress - .26) * w / .74;
     const bottom = (w - 32) * (1 - progress) - w * .21 * lift;
-    const curl = w * .19 * lift;
+    const curl = w * .125 * lift;
     const tip = bottom - curl;
-    const rise = 32 + (h * .09 - 20) * lift;
-    const upperTip = top - w * .07 * lift * spread;
+    const rise = 32 * (1 - spread) + h * .045 * lift;
+    const upperTip = top - w * .045 * lift * spread;
     const edgeY = h - reach;
     face.style.clipPath = `polygon(0 0,${top}px 0,${top}px ${edgeY}px,${bottom}px 100%,0 100%)`;
     fold.style.clipPath = `polygon(${upperTip}px ${edgeY}px,${top}px ${edgeY}px,${bottom}px 100%,${tip}px ${h-rise}px)`;

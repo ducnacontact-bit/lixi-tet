@@ -766,10 +766,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .paper-peel-copy small { position:absolute; bottom:12%; color:#f3d7a7; font-size:11px; letter-spacing:.04em; }
 .paper-back {
   --edge:calc(var(--crease) - var(--curl));
-  background:linear-gradient(var(--angle),#400e1c var(--edge),
-    #772737 calc(var(--edge) + var(--curl)*.42),
-    #aa5860 calc(var(--edge) + var(--curl)*.72),
-    #69202e calc(var(--crease) - 5px),#390916 var(--crease));
+  background:linear-gradient(var(--angle),#682031 var(--edge),
+    #853343 calc(var(--crease) - 10px),
+    #91414d calc(var(--crease) - 5px),#581526 var(--crease));
 }
 .paper-back::before {
   content:""; position:absolute; inset:0;
@@ -778,7 +777,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 .fold-shadow {
   position:absolute; inset:0; pointer-events:none;
-  filter:drop-shadow(8px 3px 9px #30081177) drop-shadow(-4px 0 5px #28061255);
+  filter:drop-shadow(4px 2px 5px #30081155);
 }
 .paper-peel-handle {
   position:absolute; bottom:0; right:0; width:88px; height:88px; border:0;
