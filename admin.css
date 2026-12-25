@@ -424,3 +424,11 @@ html { scrollbar-gutter:stable; }
 #qrSaveActions button:hover { background:#f6ead6; }
 #qrSaveActions button[hidden] + button { grid-column:1/-1; }
 @media(max-width:480px) { #qrSaveActions { grid-template-columns:1fr; } }
+
+/* Hide the visible bar while preserving native scrolling. */
+html,#payoutQr,#editor,.table-wrap,.admin-nav {
+  scrollbar-width:none; scrollbar-gutter:auto; -ms-overflow-style:none;
+}
+html::-webkit-scrollbar,#payoutQr::-webkit-scrollbar,#editor::-webkit-scrollbar,.table-wrap::-webkit-scrollbar,.admin-nav::-webkit-scrollbar {
+  display:none; width:0; height:0;
+}

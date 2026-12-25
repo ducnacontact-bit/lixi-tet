@@ -1148,6 +1148,14 @@ body:has(#payoutDialog[open],#desktopShare[open]) { overflow:hidden; }
   *::-webkit-scrollbar-corner { background:transparent; }
 }
 @media(forced-colors:active) { * { scrollbar-color:auto; } }
+
+/* Keep swipe, wheel and keyboard scrolling without a visible scrollbar. */
+html,#payoutDialog,#blessingGate,#desktopShare,#resultModal .result-modal,#authModal .result-modal,.bank-suggestions,.main-nav {
+  scrollbar-width:none; scrollbar-gutter:auto; -ms-overflow-style:none;
+}
+html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-scrollbar,#desktopShare::-webkit-scrollbar,#resultModal .result-modal::-webkit-scrollbar,#authModal .result-modal::-webkit-scrollbar,.bank-suggestions::-webkit-scrollbar,.main-nav::-webkit-scrollbar {
+  display:none; width:0; height:0;
+}
 #payoutDialog.is-submitted .payout-close { top:12px; right:12px; }
 #payoutDialog.is-submitted .modal-close { width:30px; height:30px; font-size:20px; border:0; background:transparent; }
 @media(max-width:480px) {
