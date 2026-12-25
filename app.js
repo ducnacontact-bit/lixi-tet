@@ -408,13 +408,14 @@ function setupRewardPaperPeel() {
   overlay.className = "paper-peel-overlay";
   overlay.setAttribute("aria-label", "Lớp giấy che lời chúc lì xì");
   overlay.style.setProperty("--peel-x", "100%");
-  overlay.style.setProperty("--peel-y", "58px");
+  overlay.style.setProperty("--peel-y", "100%");
   overlay.innerHTML = `<div class="paper-peel-copy" aria-hidden="true">
     <span class="paper-peel-seal"></span>
-    <p class="eyebrow">LỘC XUÂN GỬI ĐẾN BẠN</p>
-    <h3>Kéo mở lời chúc</h3>
-    <p>Kéo góc giấy phía trên bên phải chéo xuống trái</p>
-    </div><button class="paper-peel-handle" type="button" aria-label="Kéo hoặc nhấn để mở thiệp lì xì"><span aria-hidden="true">↙</span></button>`;
+    <p class="eyebrow">ĐINH MÙI · 2027</p>
+    <h3>Lộc Đầu Xuân</h3>
+    <p>Một chút lộc · Một lời chúc</p>
+    <small>Kéo góc dưới để mở thiệp</small>
+    </div><button class="paper-peel-handle" type="button" aria-label="Kéo hoặc nhấn góc dưới bên phải để mở thiệp lì xì"><span aria-hidden="true">↖</span></button>`;
   modal.append(overlay);
   const handle = $(".paper-peel-handle", overlay);
   let startX = 0;
@@ -430,11 +431,10 @@ function setupRewardPaperPeel() {
   const setProgress = (next) => {
     progress = Math.max(0, Math.min(1, next));
     overlay.style.setProperty("--peel-x", `${(1 - progress) * 100}%`);
-    const height = overlay.clientHeight;
-    overlay.style.setProperty("--peel-y", `${gripOffset + progress * (height - gripOffset)}px`);
+    overlay.style.setProperty("--peel-y", `${(1 - progress) * 100}%`);
     overlay.style.setProperty("--copy-opacity", String(Math.max(0, 1 - progress * 5)));
     handle.style.left = `calc(${(1 - progress) * 100}% - 58px)`;
-    handle.style.top = `${gripOffset + progress * (height - gripOffset)}px`;
+    handle.style.top = `calc(${(1 - progress) * 100}% - 58px)`;
   };
   const finish = () => {
     if (removed) return;
@@ -462,7 +462,7 @@ function setupRewardPaperPeel() {
   const onPointerMove = (event) => {
     if (!dragging || removed) return;
     const dx = Math.max(0, startX - event.clientX);
-    const dy = Math.max(0, event.clientY - startY);
+    const dy = Math.max(0, startY - event.clientY);
     if (dx + dy > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
     const diagonalProgress = (dx / rect.width + dy / Math.max(1, rect.height - gripOffset)) / 2;
