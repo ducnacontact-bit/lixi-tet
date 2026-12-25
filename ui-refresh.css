@@ -735,7 +735,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   position:absolute; inset:0; z-index:20; overflow:hidden; isolation:isolate;
   touch-action:none; user-select:none; --copy-opacity:1;
 }
-.paper-front,.paper-back { position:absolute; inset:0; transition:clip-path .36s ease-out, --crease .36s ease-out; }
+.paper-front,.paper-back { position:absolute; inset:0; transition:none; }
 .paper-front {
   background:linear-gradient(100deg,#27071655,transparent 9%,transparent 85%,#32081844),
     radial-gradient(ellipse at 45% 38%,#923d48,#722232 65%,#501321);
@@ -774,7 +774,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 
 .paper-peel-handle {
   position:absolute; bottom:0; right:0; width:88px; height:88px; border:0;
-  background:transparent; touch-action:none; cursor:grab; transition:transform .36s ease-out;
+  background:transparent; touch-action:none; cursor:grab; transition:none;
 }
 .is-dragging .paper-peel-handle { cursor:grabbing; }
 .is-dragging :is(.paper-front,.paper-back,.paper-peel-handle) { transition:none; }

@@ -449,18 +449,36 @@ function setupRewardPaperPeel() {
     const w = overlay.clientWidth, h = overlay.clientHeight;
     const travel = 48 + progress * (w + h - 48);
     const x = w - travel, y = h - travel;
-    fold.style.setProperty("--crease", (x+h)/Math.SQRT2+"px");
-    face.style.clipPath = 'polygon(0 0,100% 0,100% '+y+'px,'+x+'px 100%,0 100%)';
-    fold.style.clipPath = 'polygon('+x+'px 100%,100% '+y+'px,'+x+'px '+y+'px)';
+    // Two curved edges meet at the lifted tip. The spine bows towards the result.
+    const bend = Math.min(travel * .12, w * .085);
+    const spine = ' Q '+(w-travel*.5+bend)+' '+(h-travel*.5+bend)+' '+x+' '+h;
+    face.style.clipPath = 'path("M 0 0 H '+w+' V '+y+spine+' H 0 Z")';
+    fold.style.clipPath = 'path("M '+w+' '+y+spine+
+      ' C '+(x+bend)+' '+(h-travel*.28)+' '+(x+bend*2)+' '+(y+bend)+' '+x+' '+y+
+      ' C '+(x+travel*.23)+' '+(y+bend*1.6)+' '+(w-bend)+' '+(y+bend*.6)+' '+w+' '+y+' Z")';
+    fold.style.setProperty('--crease', (x+h+bend)/Math.SQRT2+'px');
     handle.style.transform = 'translate('+ (48-travel) +'px,'+ (48-travel) +'px)';
     overlay.style.setProperty('--copy-opacity', Math.max(0,1-progress*4));
+  };
+  let frame;
+  const settle = target => {
+    cancelAnimationFrame(frame);
+    const from = progress;
+    const start = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setProgress(target);
+    function turn(now) {
+      const t = Math.min(1, (now-start)/350);
+      setProgress(from + (target-from)*(1-(1-t)**3));
+      if (t < 1) frame = requestAnimationFrame(turn);
+    }
+    frame = requestAnimationFrame(turn);
   };
   setProgress(0);
   const finish = () => {
     if (removed) return;
     removed = true;
     overlay.classList.remove("is-dragging");
-    setProgress(1);
+    settle(1);
     handle.disabled = true;
     finishTimer = window.setTimeout(() => {
       clearPaper();
@@ -471,6 +489,7 @@ function setupRewardPaperPeel() {
   const onPointerDown = (event) => {
     if (removed || event.button > 0) return;
     event.preventDefault();
+    cancelAnimationFrame(frame);
     dragging = true;
     moved = false;
     suppressClick = false;
@@ -485,7 +504,7 @@ function setupRewardPaperPeel() {
     const dy = Math.max(0, startY - event.clientY);
     if (dx + dy > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const diagonalProgress = (dx + dy) / (2 * (rect.width + rect.height - 48));
+    const diagonalProgress = (dx + dy) / (rect.width + rect.height - 48);
     setProgress(diagonalProgress);
   };
   const onPointerUp = () => {
@@ -494,7 +513,7 @@ function setupRewardPaperPeel() {
     suppressClick = moved;
     overlay.classList.remove("is-dragging");
     if (progress >= .19) finish();
-    else setProgress(0);
+    else settle(0);
     if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
   };
   const onClick = (event) => {
@@ -507,6 +526,7 @@ function setupRewardPaperPeel() {
   handle.addEventListener("pointercancel", onPointerUp);
   handle.addEventListener("click", onClick);
   paperPeelCleanup = () => {
+    cancelAnimationFrame(frame);
     window.clearTimeout(finishTimer);
     handle.removeEventListener("pointerdown", onPointerDown);
     handle.removeEventListener("pointermove", onPointerMove);
