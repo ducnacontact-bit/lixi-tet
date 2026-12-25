@@ -20,6 +20,12 @@ let envelopeBusy = false;
 let rewardStateChecked = false;
 let rewardRecovery = null;
 let rewardCatalog = [];
+let bankCatalog = [];
+let bankCatalogRequest;
+function loadBankSuggestions() {
+  bankCatalogRequest ??= api('/api/banks').then(rows => { bankCatalog = rows; }).catch(() => { bankCatalogRequest = null; });
+  return bankCatalogRequest;
+}
 let shareOrigin = "";
 let recipient = "";
 let selectedEnvelope = "LOC";
@@ -991,6 +997,9 @@ async function showPayouts({onlyIfOpen = false} = {}) {
   $('#payoutList').innerHTML = `<div class="payout-loading"><span class="payout-loading-ring" aria-hidden="true"></span><strong>Đang chuẩn bị lộc của bạn</strong><p>Chờ một chút nhé, thông tin sắp sẵn sàng.</p><div class="payout-loading-preview" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
   dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
+  loadBankSuggestions().then(() => {
+    if (dialog.open && document.activeElement?.name === 'bank') showBankSuggestions(document.activeElement);
+  });
   try {
     const allRows = await api('/api/payouts');
     if (!dialog.open || version !== payoutViewVersion) return;
@@ -1000,14 +1009,18 @@ async function showPayouts({onlyIfOpen = false} = {}) {
     $('#payoutList').innerHTML = rows.map(row => `<article class="payout-entry">
       <header class="payout-summary"><div><span class="payout-caption">LÌ XÌ DÀNH RIÊNG CHO BẠN</span><h3>${escapeHTML(row.item_title)}</h3></div><strong>${money(row.item_value)}</strong><span class="payout-summary-note">Một chút lộc xuân, gửi ngàn điều lành.</span></header>
       ${row.status ? `<div class="payout-confirmed"><span aria-hidden="true">✓</span><div><strong>${row.status === 'paid' ? 'Đã chuyển lì xì' : 'Đã nhận thông tin của bạn'}</strong><p>${row.status === 'paid' ? 'Lộc đã về, chúc bạn một năm an vui!' : 'Bạn chờ một chút xíu, Đức sẽ gửi lộc sớm nhé.'}</p></div></div>
-        <dl class="payout-bank-receipt"><div><dt>Ngân hàng</dt><dd>${escapeHTML(row.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${escapeHTML(row.account)}</dd></div><div><dt>Chủ tài khoản</dt><dd>${escapeHTML(row.holder)}</dd></div>${row.reference ? `<div><dt>Mã giao dịch</dt><dd>${escapeHTML(row.reference)}</dd></div>` : ''}</dl>
+        <dl class="payout-bank-receipt">${row.bank === 'QR_UPLOAD' ? '<div><dt>Nhận lì xì qua</dt><dd>Ảnh QR đã gửi</dd></div>' : `<div><dt>Ngân hàng</dt><dd>${escapeHTML(row.bank)}</dd></div><div><dt>Số tài khoản</dt><dd>${escapeHTML(row.account)}</dd></div><div><dt>Chủ tài khoản</dt><dd>${escapeHTML(row.holder)}</dd></div>`}${row.reference ? `<div><dt>Mã giao dịch</dt><dd>${escapeHTML(row.reference)}</dd></div>` : ''}</dl>
         ${row.status === 'pending' ? '<small class="payout-edit-note">Cần sửa thông tin? Liên hệ Đức trước khi chuyển khoản nhé.</small>' : ''}
         <div class="payout-followup"><p>Đón thêm một lời lành đầu năm?</p><div><button type="button" class="payout-done" data-payout-fortune>Thử gieo một quẻ <span aria-hidden="true">→</span></button><button type="button" class="payout-later" data-close-payout>Để sau</button></div></div>` :
       `<form class="payout-form" data-id="${Number(row.id)}">
         <div class="payout-form-title"><span>Thông tin nhận lì xì</span><small>Chuyển khoản ngân hàng</small></div>
-        <label class="payout-bank"><span><i>01</i> Ngân hàng</span><input name="bank" required minlength="2" maxlength="100" placeholder="Ví dụ: Vietcombank"></label>
+        <div class="payout-methods" role="group" aria-label="Cách gửi thông tin nhận lì xì"><button type="button" data-payout-method="bank" aria-pressed="true">Nhập STK</button><button type="button" data-payout-method="qr" aria-pressed="false">Tải QR nhận tiền</button></div>
+        <fieldset class="payout-bank-fields" data-method-panel="bank">
+        <div class="payout-bank bank-combobox"><label><span><i>01</i> Ngân hàng</span><input name="bank" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bankSuggestions" autocomplete="off" required minlength="2" maxlength="100" placeholder="Gõ tên hoặc viết tắt, ví dụ: MB, VCB"></label><div id="bankSuggestions" class="bank-suggestions" role="listbox" aria-label="Ngân hàng gợi ý" hidden></div></div>
         <label><span><i>02</i> Số tài khoản</span><input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản của bạn"></label>
         <label><span><i>03</i> Tên chủ tài khoản</span><input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tự chuyển thành IN HOA, không dấu.</small></label>
+        </fieldset>
+        <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>Lưu QR nhận tiền từ ứng dụng ngân hàng rồi chọn ảnh tại đây. PNG, JPG, WebP · tối đa 1 MB.</small></label><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn" hidden><p class="payout-upload-note" role="status"></p></fieldset>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
@@ -1022,6 +1035,110 @@ async function showPayouts({onlyIfOpen = false} = {}) {
 function normalizeAccountHolder(value) {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
 }
+$('#payoutList').addEventListener('click', event => {
+  const button = event.target.closest('[data-payout-method]');
+  if (!button) return;
+  const form = button.closest('.payout-form');
+  form.dataset.method = button.dataset.payoutMethod;
+  form.querySelectorAll('[data-payout-method]').forEach(node => node.setAttribute('aria-pressed',String(node === button)));
+  form.querySelectorAll('[data-method-panel]').forEach(panel => {
+    panel.hidden = panel.disabled = panel.dataset.methodPanel !== button.dataset.payoutMethod;
+  });
+  hideBankSuggestions();
+});
+$('#payoutList').addEventListener('change', async event => {
+  const input = event.target;
+  if (input.name !== 'qrFile') return;
+  const form = input.closest('.payout-form');
+  const preview = form.querySelector('.payout-qr-preview');
+  const note = form.querySelector('.payout-upload-note');
+  form.qrImage = null;
+  preview.hidden = true;
+  preview.removeAttribute('src');
+  const file = input.files[0];
+  if (!file) { note.textContent = ''; return; }
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 1024 * 1024) {
+    note.textContent = 'Chọn ảnh PNG, JPG hoặc WebP, tối đa 1 MB.';
+    input.value = '';
+    return;
+  }
+  note.textContent = 'Đang đọc ảnh QR…';
+  try {
+    const data = await new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(Error('Không đọc được ảnh. Bạn chọn lại nhé.'));
+      reader.readAsDataURL(file);
+    });
+    if (input.files[0] !== file) return;
+    preview.onload = () => { if (input.files[0] === file) { form.qrImage = data; preview.hidden = false; note.textContent = 'Kiểm tra đúng QR nhận tiền của bạn trước khi gửi nhé.'; } };
+    preview.onerror = () => { form.qrImage = null; note.textContent = 'Ảnh không hợp lệ. Bạn chọn ảnh QR khác nhé.'; };
+    preview.src = data;
+  } catch (error) { note.textContent = error.message; }
+});
+function matchingBanks(query) {
+  const key = value => normalizeAccountHolder(value || '').replace(/[^A-Z0-9]/g,'');
+  const text = key(query);
+  return bankCatalog.filter(bank => [bank.shortName,bank.code,bank.name,bank.bin].some(value => key(value).includes(text)))
+    .sort((a,b) => Number(key(b.shortName) === text || key(b.code) === text) - Number(key(a.shortName) === text || key(a.code) === text));
+}
+function hideBankSuggestions() {
+  const list = $('#bankSuggestions');
+  if (list) list.hidden = true;
+  const input = $('#payoutList input[name="bank"]');
+  input?.setAttribute('aria-expanded','false');
+  input?.removeAttribute('aria-activedescendant');
+}
+function showBankSuggestions(input) {
+  const list = $('#bankSuggestions');
+  if (!list) return;
+  const matches = matchingBanks(input.value);
+  list.innerHTML = matches.map(bank => `<button type="button" role="option" aria-selected="false" tabindex="-1" id="bank-option-${escapeHTML(bank.bin)}" data-bank-choice="${escapeHTML(bank.bin)}"><b>${escapeHTML(bank.shortName || bank.code)}</b><small>${escapeHTML(bank.name)}</small></button>`).join('');
+  list.hidden = !matches.length;
+  input.setAttribute('aria-expanded',String(matches.length > 0));
+  input.removeAttribute('aria-activedescendant');
+}
+function chooseBank(bin) {
+  const bank = bankCatalog.find(row => String(row.bin) === String(bin));
+  const input = $('#payoutList input[name="bank"]');
+  if (!bank || !input) return;
+  input.value = bank.shortName || bank.code;
+  input.focus({preventScroll:true});
+  hideBankSuggestions();
+}
+$('#payoutList').addEventListener('input', event => {
+  if (event.target.name === 'bank') showBankSuggestions(event.target);
+});
+$('#payoutList').addEventListener('focusin', event => {
+  if (event.target.name === 'bank') showBankSuggestions(event.target);
+});
+$('#payoutList').addEventListener('click', event => {
+  const option = event.target.closest('[data-bank-choice]');
+  if (option) chooseBank(option.dataset.bankChoice);
+});
+$('#payoutList').addEventListener('focusout', event => {
+  if (!event.target.closest('.bank-combobox')?.contains(event.relatedTarget)) hideBankSuggestions();
+});
+payoutDialog.addEventListener('keydown', event => {
+  const input = event.target;
+  const list = $('#bankSuggestions');
+  if (input.name !== 'bank' || !list || list.hidden) return;
+  const options = [...list.querySelectorAll('[data-bank-choice]')];
+  const current = options.findIndex(option => option.id === input.getAttribute('aria-activedescendant'));
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); hideBankSuggestions(); }
+  else if (event.key === 'Enter') {
+    event.preventDefault();
+    if (current >= 0) chooseBank(options[current].dataset.bankChoice);
+    else if (options.length === 1) chooseBank(options[0].dataset.bankChoice);
+    else hideBankSuggestions();
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const next = (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    options.forEach((option,index) => option.setAttribute('aria-selected',String(index === next)));
+    input.setAttribute('aria-activedescendant',options[next].id);
+    options[next].scrollIntoView({block:'nearest'});
+  }
+});
 function formatAccountHolder(event) {
   const input = event.target;
   if (input.name !== 'holder' || event.isComposing) return;
@@ -1036,16 +1153,19 @@ $('#payoutList').addEventListener('submit', async event => {
   const form = event.target.closest('.payout-form');
   if (!form) return;
   event.preventDefault();
-  const button = form.querySelector('button');
+  const button = form.querySelector('button[type="submit"]');
   if (button.disabled) return;
+  const qrMode = form.dataset.method === 'qr';
+  if (qrMode && !form.qrImage) { toast('Chọn ảnh QR và chờ ảnh hiện ra trước khi gửi nhé.'); return; }
   button.disabled = true;
+  form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = true; });
   try {
-    const data = Object.fromEntries(new FormData(form));
-    data.holder = normalizeAccountHolder(data.holder).trim();
-    await api('/api/payouts/' + form.dataset.id, {method:'POST', body:JSON.stringify(data)});
+    const data = qrMode ? {image:form.qrImage} : Object.fromEntries(new FormData(form));
+    if (!qrMode) data.holder = normalizeAccountHolder(data.holder).trim();
+    await api('/api/payouts/' + form.dataset.id + (qrMode ? '/qr' : ''), {method:'POST', body:JSON.stringify(data)});
     await showPayouts({onlyIfOpen:true});
     toast('Đã gửi thông tin. Bạn chờ một chút xíu để lộc về nhé!');
-  } catch (error) { toast(error.message); button.disabled = false; }
+  } catch (error) { toast(error.message); button.disabled = false; form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = false; }); }
 });
 
 init().catch((error) => {
