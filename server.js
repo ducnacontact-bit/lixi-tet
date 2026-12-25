@@ -9,6 +9,7 @@ import { randomUUID } from 'crypto';
 import {enabled, rpc, checkConfig, SupabaseStore} from './supabase.js';
 import payouts from './payouts.js';
 import deleteDraws from './delete-draws.js';
+import {validQrImage} from './qr-upload.js';
 
 if (process.env.VERCEL && !enabled) throw Error('Set DB_DRIVER=supabase on Vercel');
 if (enabled) {
@@ -42,7 +43,7 @@ const callbackUrls = {
   facebook: process.env.FACEBOOK_CALLBACK_URL || `http://localhost:${port}${configuredPrefix}/auth/callback/facebook`
 };
 
-app.use(express.json());
+app.use(express.json({limit:'2mb'}));
 app.use(express.urlencoded({ extended: false }));
 if (process.env.VERCEL) app.set('trust proxy', 1);
 app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
@@ -187,24 +188,49 @@ app.post('/api/draw/fortune', requireUser, route(async (req,res) => {
 }));
 
 app.get('/api/payouts', requireUser, route(async (req,res) => res.json(await payouts('mine',{user:req.session.user.id}))));
+app.post('/api/payouts/:id/qr', requireUser, route(async (req,res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id < 1 || !validQrImage(req.body.image)) return res.status(400).json({message:'Chọn ảnh QR PNG, JPG hoặc WebP hợp lệ, tối đa 1 MB.'});
+  const holder = String(req.session.user.name || 'Người nhận').slice(0,100);
+  if (!await payouts('submitQr',{id,user:req.session.user.id,holder,image:req.body.image})) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
+  res.json({ok:true});
+}));
+app.get('/api/admin/payouts/:id/uploaded-qr', requireAdmin, route(async (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  const item = await payouts('getQr',{id:Number(req.params.id)});
+  if (!item?.qr_image || !validQrImage(item.qr_image)) return res.status(404).json({message:'Không tìm thấy ảnh QR nhận tiền.'});
+  res.json({image:item.qr_image});
+}));
 app.post('/api/payouts/:id', requireUser, route(async (req,res) => {
   const id = Number(req.params.id);
   const bank = String(req.body.bank || '').trim();
   const account = String(req.body.account || '').trim();
   const holder = String(req.body.holder || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().trim();
-  if (!Number.isSafeInteger(id) || id < 1 || bank.length < 2 || bank.length > 100 || !/^[0-9]{5,30}$/.test(account) || holder.length < 2 || holder.length > 100)
+  if (!Number.isSafeInteger(id) || id < 1 || bank === 'QR_UPLOAD' || bank.length < 2 || bank.length > 100 || !/^[0-9]{5,30}$/.test(account) || holder.length < 2 || holder.length > 100)
     return res.status(400).json({message:'Nhập tên ngân hàng, số tài khoản (5–30 chữ số) và tên chủ tài khoản hợp lệ.'});
   if (!await payouts('submit',{id,user:req.session.user.id,bank,account,holder})) return res.status(404).json({message:'Không tìm thấy lì xì của bạn.'});
   res.json({ok:true});
 }));
 app.get('/api/admin/payouts', requireAdmin, route(async (req,res) => res.json(await payouts('list'))));
-app.get('/api/admin/payout-banks', requireAdmin, route(async (req,res) => {
+let bankCatalogCache;
+let bankCatalogExpires = 0;
+let bankCatalogRequest;
+async function loadBankCatalog() {
+  if (bankCatalogCache && Date.now() < bankCatalogExpires) return bankCatalogCache;
+  if (bankCatalogRequest) return bankCatalogRequest;
+  bankCatalogRequest = (async () => {
   const response = await fetch('https://api.vietqr.io/v2/banks', {signal:AbortSignal.timeout(10000)});
   if (!response.ok) throw Error('Không tải được danh sách ngân hàng. Vui lòng thử lại.');
   const result = await response.json();
   if (!Array.isArray(result.data)) throw Error('Danh sách ngân hàng không hợp lệ.');
-  res.json(result.data.map(({bin,code,shortName,name}) => ({bin,code,shortName,name})));
-}));
+    bankCatalogCache = result.data.map(({bin,code,shortName,name}) => ({bin,code,shortName,name}));
+    bankCatalogExpires = Date.now() + 3600000;
+    return bankCatalogCache;
+  })().finally(() => { bankCatalogRequest = null; });
+  return bankCatalogRequest;
+}
+app.get('/api/banks', route(async (req,res) => res.json(await loadBankCatalog())));
+app.get('/api/admin/payout-banks', requireAdmin, route(async (req,res) => res.json(await loadBankCatalog())));
 app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   res.setHeader('Cache-Control','no-store');
   const id = Number(req.params.id);
@@ -212,7 +238,7 @@ app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   const row = rows.find(item => Number(item.id) === id && item.status === 'pending');
   if (!row) return res.status(404).json({message:'Yêu cầu không còn chờ chuyển khoản. Hãy tải lại danh sách.'});
   const amount = Number(row.item_value);
-  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || !/^[0-9]{5,19}$/.test(row.account))
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || (row.bank !== 'QR_UPLOAD' && !/^[0-9]{5,19}$/.test(row.account)))
     return res.status(400).json({message:'Số tiền hoặc số tài khoản không hỗ trợ tạo VietQR. Hãy kiểm tra thông tin nhận tiền.'});
   const draws = await store('draws',{all:true});
   const draw = draws.find(item => Number(item.id) === id);
@@ -220,7 +246,7 @@ app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   const reward = rewards.find(item => Number(item.id) === Number(draw?.item_id));
   const wish = String(reward?.message || 'Chuc ban nam moi binh an van su nhu y').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   const description = ('LOC' + id + ' ' + wish).slice(0,50).trim();
-  res.json({id,bank:row.bank,account:row.account,holder:row.holder,amount,description});
+  res.json({id,bank:row.bank,account:row.account,holder:row.holder,amount,description,uploaded:row.bank === 'QR_UPLOAD'});
 }));
 app.get('/api/admin/payouts/:id/qr-image', requireAdmin, route(async (req,res) => {
   res.setHeader('Cache-Control','no-store');
@@ -315,6 +341,12 @@ app.get('/admin', (req, res) => readFile(path.join(assetRoot, 'admin.html'), 'ut
   .catch(error => res.status(500).send(error.message)));
 app.use((error,req,res,next) => {
   if (res.headersSent) return next(error);
+  if (error.type === 'entity.too.large' || error.status === 413) {
+    return res.status(413).json({
+      message:'Ảnh QR quá lớn. Vui lòng chọn ảnh PNG, JPG hoặc WebP tối đa 1 MB rồi gửi lại.',
+      code:'QR_UPLOAD_TOO_LARGE'
+    });
+  }
   console.error('Request failed', JSON.stringify({
     message: error.message,
     details: error.details,

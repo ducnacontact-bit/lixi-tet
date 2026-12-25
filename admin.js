@@ -136,7 +136,7 @@ async function loadPayouts() {
     $('#payoutsTable').innerHTML = rows.map(row => `<tr>
       <td>${escapeHTML(row.name || row.email || 'Người chơi')}<br><small>Lượt #${Number(row.id)}</small></td>
       <td>${Number(row.item_value).toLocaleString('vi-VN')} ₫</td>
-      <td>${escapeHTML(row.bank)}</td><td>${escapeHTML(row.account)}</td><td>${escapeHTML(row.holder)}</td>
+      <td>${row.bank === 'QR_UPLOAD' ? 'Ảnh QR nhận tiền' : escapeHTML(row.bank)}</td><td>${escapeHTML(row.account || '—')}</td><td>${escapeHTML(row.holder)}</td>
       <td>${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}<br><small>${escapeHTML(row.reference || '')}</small></td>
       <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="payout-qr" data-id="${Number(row.id)}">QR chuyển tiền</button> <button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
     </tr>`).join('') || '<tr><td colspan="7">Chưa có yêu cầu nhận tiền.</td></tr>';
@@ -148,6 +148,24 @@ $('#refreshPayouts').onclick = loadPayouts;
 let payoutBanks;
 let qrRequest = 0;
 const bankKey = value => String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
+function downloadReceivingQr(image,id,amount) {
+  if (image.hidden || !image.complete || !image.naturalWidth) return;
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(2,1500 / Math.max(image.naturalWidth,image.naturalHeight));
+  const width = Math.round(image.naturalWidth * scale),height = Math.round(image.naturalHeight * scale);
+  canvas.width = width + 64; canvas.height = height + 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,32,32,width,height);
+  canvas.toBlob(blob => {
+    if (!blob) { toast('Không lưu được QR. Hãy thử lại.'); return; }
+    const url = URL.createObjectURL(blob),link = document.createElement('a');
+    link.href = url; link.download = `li-xi-LOC${id}-${amount}.png`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),60000);
+    toast('Đã tải ảnh QR');
+  },'image/png');
+}
 async function showPayoutQr(id) {
   const request = ++qrRequest;
   const dialog = $('#payoutQr');
@@ -155,10 +173,23 @@ async function showPayoutQr(id) {
   content.textContent = 'Đang chuẩn bị QR…';
   if (!dialog.open) dialog.showModal();
   try {
-    const [item,banks] = await Promise.all([
-      api('/api/admin/payouts/' + id + '/qr'),
-      payoutBanks ? Promise.resolve(payoutBanks) : api('/api/admin/payout-banks')
-    ]);
+    const item = await api('/api/admin/payouts/' + id + '/qr');
+    if (request !== qrRequest || !dialog.open) return;
+    if (item.uploaded) {
+      content.innerHTML = `<div class="qr-recipient"><span class="qr-caption">QR DO NGƯỜI CHƠI GỬI</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b><strong>${escapeHTML(item.holder)}</strong></div><div class="qr-image-wrap"><img id="qrImage" alt="QR nhận tiền do người chơi gửi" hidden><span id="qrPlaceholder" class="qr-placeholder">Đang tải ảnh QR…</span></div><p id="qrStatus">Quét QR rồi kiểm tra người nhận, nhập đúng số tiền trên và lời chúc bên dưới.</p><div class="qr-settings"><label>Nội dung chuyển khoản<input id="uploadedQrMemo" readonly value="${escapeHTML(item.description)}"></label><button type="button" class="button ghost" id="copyQrMemo">Copy lời chúc</button></div><button type="button" id="downloadPayoutQr" class="button export" disabled>Tải QR về máy <span class="qr-filetype">PNG</span></button>`;
+      $('#copyQrMemo').onclick = async () => {
+        try { await navigator.clipboard.writeText(item.description); toast('Đã copy nội dung chuyển khoản'); } catch { toast('Hãy chọn và copy nội dung trong ô phía trên.'); }
+      };
+      const uploaded = await api('/api/admin/payouts/' + id + '/uploaded-qr');
+      if (request !== qrRequest || !dialog.open) return;
+      const image = $('#qrImage');
+      image.onload = () => { if (request === qrRequest && dialog.open) { image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; } };
+      image.onerror = () => { if (request === qrRequest && dialog.open) $('#qrPlaceholder').textContent = 'Không mở được ảnh QR.'; };
+      image.src = uploaded.image;
+      $('#downloadPayoutQr').onclick = () => downloadReceivingQr(image,id,item.amount);
+      return;
+    }
+    const banks = payoutBanks || await api('/api/admin/payout-banks');
     payoutBanks = banks;
     if (request !== qrRequest || !dialog.open) return;
     const matches = banks.filter(bank => [bank.bin,bank.code,bank.shortName,bank.name].some(value => bankKey(value) === bankKey(item.bank)));
@@ -187,28 +218,7 @@ async function showPayoutQr(id) {
     }
     $('#qrBank').onchange = updateQr;
     $('#qrDescription').onchange = updateQr;
-    $('#downloadPayoutQr').onclick = () => {
-      const image = $('#qrImage');
-      if (image.hidden || !image.complete || !image.naturalWidth) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 1024;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0,0,1024,1024);
-      ctx.drawImage(image,32,32,960,960);
-      canvas.toBlob(blob => {
-        if (!blob) { toast('Không lưu được QR. Hãy thử lại.'); return; }
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `li-xi-LOC${id}-${item.amount}.png`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url),60000);
-        toast('Đã tải ảnh QR');
-      },'image/png');
-    };
+    $('#downloadPayoutQr').onclick = () => downloadReceivingQr($('#qrImage'),id,item.amount);
     updateQr();
   } catch (error) { if (request === qrRequest) content.textContent = error.message; }
 }
