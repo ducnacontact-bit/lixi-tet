@@ -969,7 +969,11 @@ payoutDialog.addEventListener('click', event => {
   if (payoutBackdropPress && outsidePayout(event)) payoutDialog.close();
   payoutBackdropPress = false;
 });
-payoutDialog.addEventListener('close', () => { payoutViewVersion++; });
+payoutDialog.addEventListener('close', () => {
+  payoutViewVersion++;
+  payoutDialog.classList.remove('is-loading');
+  $('#payoutList').setAttribute('aria-busy','false');
+});
 async function showPayouts({onlyIfOpen = false} = {}) {
   if (onlyIfOpen && !payoutDialog.open) return;
   if (!await requireLogin()) return;
@@ -977,7 +981,11 @@ async function showPayouts({onlyIfOpen = false} = {}) {
   if (onlyIfOpen && !dialog.open) return;
   if (!$('#resultModal').hidden) closeModal();
   const version = ++payoutViewVersion;
-  $('#payoutList').textContent = 'Đang tải lì xì của bạn…';
+  dialog.classList.remove('is-submitted');
+  dialog.classList.add('is-loading');
+  $('#payoutList').setAttribute('aria-busy','true');
+  $('#payoutList').innerHTML = `<div class="payout-loading"><span class="payout-loading-ring" aria-hidden="true"></span><strong>Đang chuẩn bị lộc của bạn</strong><p>Chờ một chút nhé, thông tin sắp sẵn sàng.</p><div class="payout-loading-preview" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
+  dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   try {
     const allRows = await api('/api/payouts');
@@ -1000,6 +1008,12 @@ async function showPayouts({onlyIfOpen = false} = {}) {
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
   } catch (error) { if (dialog.open && version === payoutViewVersion) $('#payoutList').textContent = error.message; }
+  finally {
+    if (version === payoutViewVersion) {
+      dialog.classList.remove('is-loading');
+      $('#payoutList').setAttribute('aria-busy','false');
+    }
+  }
 }
 function normalizeAccountHolder(value) {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
