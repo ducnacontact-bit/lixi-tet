@@ -20,6 +20,7 @@ let envelopeBusy = false;
 let rewardStateChecked = false;
 let rewardRecovery = null;
 let rewardCatalog = [];
+let rewardCatalogReady = false;
 let bankCatalog = [];
 let bankCatalogRequest;
 function loadBankSuggestions() {
@@ -219,6 +220,25 @@ function makeEnvelopes() {
     .join("");
 }
 
+function isRewardStockEmpty() {
+  return rewardCatalogReady && (!rewardCatalog.length ||
+    rewardCatalog.every((item) => Number(item.stock) <= 0));
+}
+
+function updateRewardAvailability() {
+  const soldOut = isRewardStockEmpty();
+  const status = $("#selectionStatus");
+  if (status) {
+    status.classList.toggle("is-sold-out", soldOut);
+    if (soldOut) status.textContent = "Đã hết phần thưởng, hẹn bạn năm sau nhé.";
+  }
+  $$(".mini-envelope").forEach((card) => {
+    card.setAttribute("aria-disabled", String(soldOut));
+    card.classList.toggle("is-sold-out", soldOut);
+  });
+  return soldOut;
+}
+
 function setupBlessingGate() {
   const gate = $("#blessingGate");
   if (!gate) return;
@@ -279,8 +299,9 @@ async function revealPiece(host) {
   const motion = piece.animate(
     reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames,
     {
-      duration: reduced ? 120 : 480,
-      delay: !reduced ? 520 : 0,
+      // Let the envelope build suspense with a longer shake before the wish slip rises.
+      duration: reduced ? 120 : 460,
+      delay: !reduced ? 1180 : 0,
       fill: "both",
     },
   );
@@ -310,7 +331,16 @@ async function drawReward(card, blessing) {
   } catch (error) {
     // The draw may have committed even if the response was interrupted.
     try {
-      if (!await restoreReward()) toast(error.message);
+      if (!await restoreReward()) {
+        if (error.message.includes("Kho lì xì đã hết")) {
+          try {
+            rewardCatalog = await api("/api/rewards");
+            rewardCatalogReady = true;
+          } catch {}
+          updateRewardAvailability();
+          toast("Đã hết phần thưởng, hẹn bạn năm sau nhé.");
+        } else toast(error.message);
+      }
       else showRewardResult($('.mini-envelope.is-selected'), activeReward);
     } catch { toast('Chưa kiểm tra được kết quả. Tải lại trang để xem lì xì đã nhận.'); }
   } finally {
@@ -828,7 +858,11 @@ async function init() {
   makeEnvelopes();
   await Promise.allSettled([
     checkSession(),
-    api('/api/rewards').then(items => { rewardCatalog = items; }),
+    api('/api/rewards').then(items => {
+      rewardCatalog = items;
+      rewardCatalogReady = true;
+      updateRewardAvailability();
+    }),
     api("/api/fortunes").then((items) => {
       fortunes = items;
     }),
@@ -879,6 +913,10 @@ $("#envelopeGrid").addEventListener("click", async (event) => {
   envelopeBusy = true;
   $('#envelopeGrid').setAttribute('aria-busy','true');
   try {
+    if (updateRewardAvailability() && !activeReward) {
+      toast("Đã hết phần thưởng, hẹn bạn năm sau nhé.");
+      return;
+    }
     if (!await requireLogin()) return;
     if (!rewardStateChecked) await restoreReward();
     if ($('#blessingGate').open || !$('#resultModal').hidden) return;

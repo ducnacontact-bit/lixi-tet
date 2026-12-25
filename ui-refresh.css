@@ -350,6 +350,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
   .envelope-grid button, .hero-envelope-grid button, .envelope-grid .mini-envelope.opened, .mini-envelope.opened::before,
   .mini-envelope.opened::after, .fortune-tube.shaking, .fortune-tube.shaking :is(i,b),
   .fortune-center:has(.shaking) .fortune-aura, #resultModal .result-modal { animation:none; transition:none; }
+  #resultModal.reward-result .result-modal { transform:none; filter:none; }
 }
 
 /* Hái lộc đầu xuân */
@@ -715,6 +716,14 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   background:radial-gradient(ellipse at center,#fffdf7 32%,#fcf3e2 100%);
   border:1px solid #d6c3a4; border-radius:16px;
   box-shadow:0 20px 60px #2c11152e;
+  transform-origin:top center;
+  animation:rewardPaperUnfold .82s cubic-bezier(.2,.78,.22,1) both;
+}
+@keyframes rewardPaperUnfold {
+  0% { opacity:0; transform:perspective(900px) rotateX(-68deg) scaleY(.42) translateY(-18px); filter:brightness(.82); }
+  62% { opacity:1; transform:perspective(900px) rotateX(7deg) scaleY(1.025) translateY(0); filter:brightness(1.04); }
+  82% { transform:perspective(900px) rotateX(-2deg) scaleY(.995); filter:brightness(1); }
+  100% { opacity:1; transform:perspective(900px) rotateX(0) scaleY(1); filter:none; }
 }
 #resultModal.reward-result .result-modal::before,
 #resultModal.reward-result .result-modal::after {
@@ -848,10 +857,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   #envelopeGrid .envelope-amount-label { font-size:clamp(8px,6cqw,10px); }
 }
 /* A soft shake on the chosen envelope, followed by celebratory sparks. */
-#envelopeGrid button.opened { animation:chosenEnvelopeShake .65s ease both; }
-#envelopeGrid button.opened { animation-duration:.3s; overflow:visible; z-index:5; }
-#envelopeGrid button.opened::before { animation:envelopeFlapOpen .38s .12s ease-out both; transform-origin:top center; backface-visibility:visible; }
-#envelopeGrid button.opened::after { animation:releaseSeal .2s ease-out both; }
+#envelopeGrid button.opened { animation:chosenEnvelopeShake 1.15s ease-in-out both; overflow:visible; z-index:5; }
+#envelopeGrid button.opened::before { animation:envelopeFlapOpen .44s 1.08s ease-out both; transform-origin:top center; backface-visibility:visible; }
+#envelopeGrid button.opened::after { animation:releaseSeal .28s .94s ease-out both; }
 #envelopeGrid[aria-busy="true"] { cursor:progress; }
 #envelopeGrid[aria-busy="true"] button { pointer-events:none; }
 @keyframes envelopeFlapOpen {
@@ -860,9 +868,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 @media(prefers-reduced-motion:reduce) { #envelopeGrid button.opened::before,#envelopeGrid button.opened::after { animation:none; } }
 @keyframes chosenEnvelopeShake {
-  0%,100% { transform:rotate(0); }
-  20%,60% { transform:rotate(-3deg) translateX(-2px); }
-  40%,80% { transform:rotate(3deg) translateX(2px); }
+  0%,100% { transform:rotate(0) translateX(0); }
+  12%,36%,60%,82% { transform:rotate(-1.5deg) translateX(-2px); }
+  24%,48%,72%,92% { transform:rotate(1.7deg) translateX(2px); }
 }
 .reward-fireworks { position:fixed; inset:0; z-index:45; pointer-events:none; overflow:hidden; }
 .reward-fireworks i { position:absolute; width:18px; height:4px; border-radius:999px; background:#ffd15b; box-shadow:0 0 5px #fff3c7,0 0 14px #ffaf27,0 2px 3px #7b1d27; opacity:0; animation:rewardSpark 1.8s ease-out both; animation-delay:var(--spark-delay); }
@@ -1162,4 +1170,16 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   #payoutDialog.is-submitted { padding:24px 20px 20px; }
   #payoutDialog.is-submitted h2 { font-size:20px; }
   #payoutDialog.is-submitted .payout-summary > strong { font-size:32px; }
+}
+
+/* Tell players when the prize pool has run out without hiding the envelopes. */
+#selectionStatus.is-sold-out {
+  color:#8b2534; border-color:#d9a84e; background:#fff0dc;
+  font-weight:700; white-space:normal; text-wrap:balance;
+}
+#envelopeGrid .mini-envelope.is-sold-out {
+  cursor:not-allowed; filter:saturate(.62) brightness(.88);
+}
+#envelopeGrid .mini-envelope.is-sold-out:is(:hover,:focus-visible) {
+  transform:none; box-shadow:0 12px 20px #54121d1a;
 }
