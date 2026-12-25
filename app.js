@@ -410,7 +410,6 @@ function setupRewardPaperPeel() {
 
   overlay.innerHTML = `<div class="paper-peel-copy" aria-hidden="true">
     <span class="paper-peel-seal"></span>
-    <p class="eyebrow">ĐINH MÙI · 2027</p>
     <h3>Lộc Đầu Xuân</h3>
     <p>Một chút lộc · Một lời chúc</p>
     <small>Kéo góc dưới để mở thiệp</small>
