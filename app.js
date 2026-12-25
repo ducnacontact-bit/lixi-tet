@@ -16,6 +16,9 @@ let rewardShare = null;
 let pendingEnvelopeReveal = null;
 let activeReward = null;
 let rewardBusy = false;
+let envelopeBusy = false;
+let rewardStateChecked = false;
+let rewardRecovery = null;
 let rewardCatalog = [];
 let shareOrigin = "";
 let recipient = "";
@@ -229,7 +232,7 @@ function setupBlessingGate() {
   $("#wishForm").addEventListener("submit", (event) => {
     event.preventDefault();
     const card = $(".mini-envelope.is-selected");
-    if (!gate.open || !card || $(".mini-envelope.opened")) return;
+    if (!gate.open || !card || rewardBusy || $(".mini-envelope.opened")) return;
     const blessing = input.value.normalize("NFC").trim();
     if (blessing.length < 4) {
       $("#blessingStatus").textContent = "Hãy nhập ít nhất 4 ký tự nhé.";
@@ -262,8 +265,8 @@ async function revealPiece(host) {
   const motion = piece.animate(
     reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames,
     {
-      duration: reduced ? 120 : 800,
-      delay: !reduced ? 180 : 0,
+      duration: reduced ? 120 : 480,
+      delay: !reduced ? 520 : 0,
       fill: "both",
     },
   );
@@ -273,6 +276,8 @@ async function revealPiece(host) {
 async function drawReward(card, blessing) {
   if (rewardBusy) return;
   rewardBusy = true;
+  $('#envelopeGrid').setAttribute('aria-busy','true');
+  $('#selectionStatus').textContent = 'Đang mở bao lì xì của bạn…';
   card.scrollIntoView({ block: "center", behavior: "instant" });
   card.classList.add("opened");
   audioManager.playSfx("lixi");
@@ -298,6 +303,7 @@ async function drawReward(card, blessing) {
     card.querySelector(".wish-slip")?.remove();
     card.classList.remove("opened");
     rewardBusy = false;
+    $('#envelopeGrid').setAttribute('aria-busy','false');
   }
 }
 
@@ -321,15 +327,20 @@ function showRewardResult(card, reward) {
     );
 }
 
-async function restoreReward() {
-  const reward = await api('/api/draw/reward/current');
-  if (!reward) return false;
-  activeReward = reward;
-  const card = $(`.mini-envelope[data-index="${reward.envelope_index}"]`);
-  $$('.mini-envelope').forEach(node => node.classList.toggle('is-selected',node === card));
-  pendingEnvelopeReveal = {card,reward,availableRewards:rewardCatalog};
-  revealEnvelopes();
-  return true;
+function restoreReward() {
+  if (rewardRecovery) return rewardRecovery;
+  rewardRecovery = (async () => {
+    const reward = await api('/api/draw/reward/current');
+    rewardStateChecked = true;
+    if (!reward) return false;
+    activeReward = reward;
+    const card = $(`.mini-envelope[data-index="${reward.envelope_index}"]`);
+    $$('.mini-envelope').forEach(node => node.classList.toggle('is-selected',node === card));
+    pendingEnvelopeReveal = {card,reward,availableRewards:rewardCatalog};
+    revealEnvelopes();
+    return true;
+  })().finally(() => { rewardRecovery = null; });
+  return rewardRecovery;
 }
 
 function openModal(content, reward = null) {
@@ -391,8 +402,6 @@ function revealEnvelopes() {
   });
   $("#selectionStatus").textContent =
     "Các mệnh giá tham khảo trong kho · Bạn đã nhận " + money(reward.amount);
-  $("#selectionStatus").setAttribute("tabindex", "-1");
-  $("#selectionStatus").focus({ preventScroll: true });
 }
 
 // Frames 0–1 shake in CSS. Play the remaining GIF frames once, ending on the ground.
@@ -811,7 +820,7 @@ async function init() {
     }),
     loadHistory(),
   ]);
-  if (loggedIn) await restoreReward().catch(() => toast('Chưa tải được lì xì đã nhận. Bạn có thể bấm lại để kiểm tra.'));
+  if (loggedIn && !rewardStateChecked) await restoreReward().catch(() => toast('Chưa tải được lì xì đã nhận. Bạn có thể bấm lại để kiểm tra.'));
   if (location.hash === "#fortunePanel") {
     activateTab($("#fortuneTab"));
     $("#play").scrollIntoView({ block: "start" });
@@ -851,36 +860,31 @@ $("#heroEnvelopeGrid").addEventListener("click", (event) => {
 });
 $("#envelopeGrid").addEventListener("click", async (event) => {
   const card = event.target.closest(".mini-envelope");
-  if (
-    !card ||
-    rewardBusy ||
-    $(".mini-envelope.opened") ||
-    !(await requireLogin()) ||
-    $("#blessingGate").open
-  )
-    return;
-  if (activeReward) {
-    const receivedCard = $(`.mini-envelope[data-index="${activeReward.envelope_index}"]`);
-    showRewardResult(receivedCard, activeReward);
-    return;
-  }
-  // Check the server before opening a new draw, including after navigation failures.
+  if (!card || card.disabled || envelopeBusy || rewardBusy || $('#blessingGate').open || !$('#resultModal').hidden) return;
+  // Lock before the first await: rapid taps must share one opening flow.
+  envelopeBusy = true;
+  $('#envelopeGrid').setAttribute('aria-busy','true');
   try {
-    if (await restoreReward()) {
-      showRewardResult($('.mini-envelope.is-selected'), activeReward);
+    if (!await requireLogin()) return;
+    if (!rewardStateChecked) await restoreReward();
+    if ($('#blessingGate').open || !$('#resultModal').hidden) return;
+    if (activeReward) {
+      showRewardResult($(`.mini-envelope[data-index="${activeReward.envelope_index}"]`), activeReward);
       return;
     }
-  } catch (error) { toast('Chưa kiểm tra được lượt nhận. Vui lòng thử lại.'); return; }
-  $$(".mini-envelope").forEach((item) => {
-    item.classList.toggle("is-selected", item === card);
-    item.setAttribute("aria-pressed", String(item === card));
-  });
-  $("#selectionStatus").textContent =
-    "Bạn đã chọn bao " + $("b", card).textContent;
-  $("#wishPacket").textContent =
-    "✦  Phong bao " + $("b", card).textContent + "  ✦";
-  $("#blessingStatus").textContent = "";
-  $("#blessingGate").showModal();
+    $$(".mini-envelope").forEach((item) => {
+      item.classList.toggle("is-selected", item === card);
+      item.setAttribute("aria-pressed", String(item === card));
+    });
+    $("#selectionStatus").textContent = "Bạn đã chọn bao " + $("b", card).textContent;
+    $("#wishPacket").textContent = "✦  Phong bao " + $("b", card).textContent + "  ✦";
+    $("#blessingStatus").textContent = "";
+    $("#blessingGate").showModal();
+  } catch (error) { toast('Chưa kiểm tra được lượt nhận. Vui lòng thử lại.'); }
+  finally {
+    envelopeBusy = false;
+    $('#envelopeGrid').setAttribute('aria-busy','false');
+  }
 });
 $("#drawFortune").addEventListener("click", async () => {
   if (await requireLogin()) drawFortune();
