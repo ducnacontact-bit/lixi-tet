@@ -722,6 +722,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 }
 
 #resultModal.reward-result .result-modal.peeling { overflow:hidden; border-radius:6px; }
+#resultModal.reward-result .result-modal.peeling:has(.is-dragging,.is-peeled) {
+  overflow:clip; overflow-clip-margin:32px;
+}
 #resultModal.reward-result #closeModal {
   z-index:31; top:4px; right:4px; width:44px; height:44px; padding:0;
   display:grid; place-items:center; border:0; border-radius:50%;
@@ -730,9 +733,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 #resultModal.reward-result .peeling #closeModal { color:#f5ddb2; }
 #resultModal.reward-result #closeModal:hover { background:#c9955026; }
 #resultModal.reward-result #closeModal:focus-visible { outline:2px solid #dfb572; outline-offset:-7px; }
-@property --crease { syntax:"<length>"; inherits:false; initial-value:0px; }
+
 .paper-peel-overlay {
-  position:absolute; inset:0; z-index:20; overflow:hidden; isolation:isolate;
+  position:absolute; inset:0; z-index:20; overflow:visible; isolation:isolate;
   touch-action:none; user-select:none; --copy-opacity:1;
 }
 .paper-front,.paper-back { position:absolute; inset:0; transition:none; }
@@ -765,19 +768,16 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .paper-peel-copy p { margin:10px 0; font:italic clamp(15px,4vw,18px) Georgia,serif; }
 .paper-peel-copy small { position:absolute; bottom:12%; color:#f3d7a7; font-size:11px; letter-spacing:.04em; }
 .paper-back {
-  --edge:calc(var(--crease) - var(--curl));
-  background:linear-gradient(var(--angle),#682031 var(--edge),
-    #853343 calc(var(--crease) - 10px),
-    #91414d calc(var(--crease) - 5px),#581526 var(--crease));
+  inset:0 auto auto 0; transform-origin:0 0;
+  background:linear-gradient(90deg,#581625,#732536 43%,#944351 84%,#712133 96%,#46101e);
 }
 .paper-back::before {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(var(--angle),transparent calc(var(--edge) + 13px),
-    #efcc8977 calc(var(--edge) + 14px),transparent calc(var(--edge) + 15px));
+  content:""; position:absolute; inset:4% 0 4% 12%;
+  border:1px solid #efce8970; border-right:0;
 }
 .fold-shadow {
   position:absolute; inset:0; pointer-events:none;
-  filter:drop-shadow(4px 2px 5px #30081155);
+  filter:drop-shadow(10px 2px 10px #30081166) drop-shadow(-4px 0 6px #30081133);
 }
 .paper-peel-handle {
   position:absolute; bottom:0; right:0; width:88px; height:88px; border:0;
