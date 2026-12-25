@@ -190,11 +190,21 @@ document.querySelectorAll('.admin-nav a,.admin-brand').forEach(link => {
 let payoutBanks;
 let qrRequest = 0;
 const bankKey = value => String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();
-function downloadReceivingQr(image,id,amount,kind = 'moi') {
-  if (image.hidden || !image.complete || !image.naturalWidth) {
-    $('#qrStatus').textContent = 'Chờ mã QR hiện đầy đủ rồi bấm tải nhé.';
-    return;
+const qrImageFiles = new WeakMap();
+function prepareQrImage(image,id,amount,kind = 'moi') {
+  const source = image.src;
+  const button = $('#downloadPayoutQr');
+  button.disabled = true;
+  let actions = $('#qrSaveActions');
+  if (!actions) {
+    actions = document.createElement('div');
+    actions.id = 'qrSaveActions';
+    actions.innerHTML = '<button type="button" data-save-qr disabled hidden>Lưu vào Ảnh / Chia sẻ</button><button type="button" data-open-qr disabled>Mở ảnh PNG để lưu</button>';
+    button.after(actions);
   }
+  const share = actions.querySelector('[data-save-qr]');
+  const open = actions.querySelector('[data-open-qr]');
+  share.disabled = open.disabled = true;
   const canvas = document.createElement('canvas');
   const scale = Math.min(2,1500 / Math.max(image.naturalWidth,image.naturalHeight));
   const width = Math.round(image.naturalWidth * scale),height = Math.round(image.naturalHeight * scale);
@@ -203,14 +213,45 @@ function downloadReceivingQr(image,id,amount,kind = 'moi') {
   ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(image,32,32,width,height);
   canvas.toBlob(blob => {
-    if (!blob) { toast('Không lưu được QR. Hãy thử lại.'); return; }
-    const url = URL.createObjectURL(blob),link = document.createElement('a');
-    link.href = url; link.download = `qr-li-xi-${kind}-LOC${id}-${amount}.png`;
+    if (!blob || image.src !== source || !image.isConnected) return;
+    const file = new File([blob],`qr-li-xi-${kind}-LOC${id}-${amount}.png`,{type:'image/png'});
+    qrImageFiles.set(image,file);
+    button.disabled = open.disabled = false;
+    share.hidden = !(navigator.share && navigator.canShare?.({files:[file]}));
+    share.disabled = false;
+    share.onclick = async () => {
+      $('#qrStatus').textContent = 'Chọn “Lưu hình ảnh” nếu điện thoại có mục này, hoặc chia sẻ ảnh QR sang ứng dụng ngân hàng.';
+      try {
+        // The PNG is ready before the tap, preserving native-share activation.
+        await navigator.share({files:[file]});
+      } catch (error) {
+        $('#qrStatus').textContent = error.name === 'AbortError'
+          ? 'Bạn đã đóng menu. Có thể bấm “Mở ảnh PNG để lưu”, rồi chạm giữ ảnh và chọn lưu.'
+          : 'Điện thoại chưa hỗ trợ lưu qua menu này. Bấm “Mở ảnh PNG để lưu”, rồi chạm giữ ảnh để lưu.';
+      }
+    };
+    open.onclick = () => {
+      const url = URL.createObjectURL(file),link = document.createElement('a');
+      link.href = url; link.target = '_blank'; link.rel = 'noopener';
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),120000);
+      $('#qrStatus').textContent = 'Trong tab ảnh vừa mở, chạm giữ ảnh QR → chọn Lưu vào Ảnh / Lưu hình ảnh.';
+    };
+  },'image/png');
+}
+function downloadReceivingQr(image,id,amount,kind = 'moi') {
+  if (image.hidden || !image.complete || !image.naturalWidth) {
+    $('#qrStatus').textContent = 'Chờ mã QR hiện đầy đủ rồi bấm tải nhé.';
+    return;
+  }
+  const file = qrImageFiles.get(image);
+  if (!file) { $('#qrStatus').textContent = 'Ảnh PNG đang được chuẩn bị. Bạn chờ một chút nhé.'; return; }
+    const url = URL.createObjectURL(file),link = document.createElement('a');
+    link.href = url; link.download = file.name;
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url),60000);
     toast('Đã tải ảnh QR');
-    $('#qrStatus').textContent = 'Ảnh PNG đã được gửi tới trình tải xuống. Mở ứng dụng ngân hàng → Quét QR → chọn ảnh vừa tải.';
-  },'image/png');
+    $('#qrStatus').textContent = 'Ảnh PNG được tải vào mục Tệp / Tải xuống. Muốn lưu vào thư viện ảnh, chọn “Lưu vào Ảnh / Chia sẻ” hoặc “Mở ảnh PNG để lưu”.';
 }
 async function showPayoutQr(id) {
   const request = ++qrRequest;
@@ -230,7 +271,7 @@ async function showPayoutQr(id) {
       };
       const image = $('#qrImage');
       $('#qrStatus').textContent = 'Đang kiểm tra mã VietQR…';
-      image.onload = () => { if (request === qrRequest && dialog.open) { image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; } };
+      image.onload = () => { if (request === qrRequest && dialog.open) { image.hidden = false; $('#qrPlaceholder').hidden = true; prepareQrImage(image,id,item.amount,'goc'); } };
       image.onerror = () => { if (request === qrRequest && dialog.open) $('#qrPlaceholder').textContent = 'Không mở được ảnh QR.'; };
       image.src = appPath('/api/admin/payouts/' + id + '/uploaded-qr-image');
       $('#downloadPayoutQr').onclick = () => downloadReceivingQr(image,id,item.amount,'goc');
@@ -270,12 +311,14 @@ async function showPayoutQr(id) {
       const description = $('#qrDescription').value.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').slice(0,50).trim();
       $('#qrDescription').value = description;
       image.hidden = true;
+      qrImageFiles.delete(image);
+      $('#qrSaveActions')?.querySelectorAll('button').forEach(button => { button.disabled = true; });
       $('#downloadPayoutQr').disabled = true;
       $('#qrPlaceholder').hidden = false;
       image.removeAttribute('src');
       if (!bank) { $('#qrStatus').textContent = 'Chọn ngân hàng nhận để hiển thị QR.'; return; }
       $('#qrStatus').textContent = 'Đang tạo mã QR…';
-      image.onload = () => { if (request !== qrRequest || !dialog.open) return; image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; $('#qrStatus').textContent = item.uploaded ? 'QR mới đã có số tiền và lời chúc · Quét để chuyển lì xì' : 'Mở ứng dụng ngân hàng và quét mã'; };
+      image.onload = () => { if (request !== qrRequest || !dialog.open) return; image.hidden = false; $('#qrPlaceholder').hidden = true; prepareQrImage(image,id,item.amount); $('#qrStatus').textContent = item.uploaded ? 'QR mới đã có số tiền và lời chúc · Quét để chuyển lì xì' : 'Mở ứng dụng ngân hàng và quét mã'; };
       image.onerror = () => { image.hidden = true; $('#qrStatus').textContent = 'Chưa tải được QR. Chọn lại ngân hàng để thử lại hoặc chuyển khoản bằng thông tin bên trên.'; };
       const query = new URLSearchParams({bank,description});
       image.src = appPath(`/api/admin/payouts/${id}/qr-image?${query}`);

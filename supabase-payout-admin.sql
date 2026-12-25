@@ -23,3 +23,7 @@ end $$;
 revoke all on function public.lixi_payout_admin_api(text,jsonb) from public,anon,authenticated;
 grant execute on function public.lixi_payout_admin_api(text,jsonb) to service_role;
 commit;
+
+-- Make the new RPC visible to the REST API immediately after commit.
+notify pgrst, 'reload schema';
+select to_regprocedure('public.lixi_payout_admin_api(text,jsonb)') as installed_function;

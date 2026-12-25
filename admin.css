@@ -402,3 +402,25 @@ th { color:#7c6650; font-size:10px; }
   #payoutQrContent input,#payoutQrContent select { font-size:16px; }
 }
 @media(prefers-reduced-motion:reduce) { .admin-qr-spinner,.admin-qr-skeleton i { animation:none; } }
+
+/* A single, quiet scrollbar treatment across the admin workspace. */
+:root { --scroll-thumb:#b5a08b; --scroll-thumb-hover:#98745c; }
+* { scrollbar-width:thin; scrollbar-color:var(--scroll-thumb) transparent; }
+html { scrollbar-gutter:stable; }
+#payoutQr,#editor { overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:var(--scroll-thumb) transparent; }
+@supports selector(::-webkit-scrollbar) {
+  * { scrollbar-width:auto; }
+  #payoutQr,#editor,.table-wrap { scrollbar-width:auto; }
+  *::-webkit-scrollbar { width:7px; height:7px; background:transparent; }
+  *::-webkit-scrollbar-track { background:transparent; margin-block:18px; margin-inline:8px; border-radius:999px; }
+  *::-webkit-scrollbar-thumb { background:var(--scroll-thumb); border:2px solid transparent; border-radius:999px; background-clip:padding-box; }
+  *::-webkit-scrollbar-thumb:hover { background-color:var(--scroll-thumb-hover); }
+  *::-webkit-scrollbar-button { display:none; width:0; height:0; }
+  *::-webkit-scrollbar-corner { background:transparent; }
+}
+@media(forced-colors:active) { * { scrollbar-color:auto; } }
+#qrSaveActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+#qrSaveActions button { min-height:42px; padding:9px; border:1px solid #e2d1b5; border-radius:9px; background:#fff9ed; color:#803b43; font:600 11px/1.5 'Be Vietnam Pro',Arial,sans-serif; cursor:pointer; }
+#qrSaveActions button:hover { background:#f6ead6; }
+#qrSaveActions button[hidden] + button { grid-column:1/-1; }
+@media(max-width:480px) { #qrSaveActions { grid-template-columns:1fr; } }
