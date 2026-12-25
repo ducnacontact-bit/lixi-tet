@@ -276,7 +276,9 @@ app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   const rewards = await store('rewards',{all:true});
   const reward = rewards.find(item => Number(item.id) === Number(draw?.item_id));
   const wish = String(reward?.message || 'Chuc ban nam moi binh an van su nhu y').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-  const description = ('LOC' + id + ' ' + wish).slice(0,50).trim();
+  // Bank transfer QR payloads are kept ASCII for reliable NAPAS/banking app support.
+  // The payout id is already tracked in admin; don't prepend the visible "LOC77" memo.
+  const description = wish.slice(0,50).trim();
   const item = {id,bank:row.bank,account:row.account,holder:row.holder,amount,description,uploaded:row.bank === 'QR_UPLOAD'};
   if (item.uploaded) {
     try {
