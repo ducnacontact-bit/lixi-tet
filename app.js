@@ -451,35 +451,28 @@ function setupRewardPaperPeel() {
   const setProgress = (next, shiftX = 0, shiftY = 0, followPointer = false) => {
     progress = Math.max(0, Math.min(1, next));
     const w = overlay.clientWidth, h = overlay.clientHeight;
-    const lift = Math.sin(progress * Math.PI);
-    // Start with a tiny dog-ear, then extend the crease up the right edge.
-    const spread = Math.min(1, progress / .24);
-    const reach = 32 + (h - 32) * spread;
-    const top = w * (1 - progress);
-    const baseBottom = top - 32 * (1 - spread) - w * .16 * lift;
-    const edgeY = h - reach;
-    const width = 32 * (1 - spread) + w * .46 * lift;
-    const slope = (top - baseBottom) / reach;
-    const naturalRise = 32 * (1 - spread) + width * slope * spread;
-    const naturalTip = baseBottom - width;
-    if (followPointer) {
-      shiftX -= naturalTip;
-      shiftY -= h - naturalRise;
-    }
-    offsetX = shiftX;
-    offsetY = shiftY;
-    const tip = naturalTip + shiftX;
-    const bottom = Math.max(baseBottom, tip + 16 * spread);
-    const rise = naturalRise - shiftY;
-    face.style.clipPath = 'polygon(0 0,'+top+'px 0,'+top+'px '+edgeY+'px,'+bottom+'px 100%,0 100%)';
-    // Anchor the entire back cover to the diagonal spine, including its gold trim.
-    fold.style.width = (bottom-tip)+'px';
-    fold.style.height = reach+'px';
-    fold.style.transform = 'translate('+bottom+'px,'+h+'px) matrix(1,'+rise/(bottom-tip || 1)+','+(bottom-top)/reach+',1,0,0) translate(-100%,-100%)';
-    fold.style.clipPath = 'polygon(0 '+(1-spread)*100+'%,100% 0,100% 100%,0 100%)';
-    handle.style.transform = 'translate('+(tip+32-w)+'px,'+(32-rise)+'px)';
-    tipX = tip;
-    tipY = h-rise;
+    // Reflect the sheet across the perpendicular bisector of the corner's travel.
+    const naturalX = (w - 30) * (1 - 2 * progress);
+    const naturalY = h - 30 * (1 - progress) - h * .09 * Math.sin(progress * Math.PI);
+    offsetX = followPointer ? shiftX - naturalX : shiftX;
+    offsetY = followPointer ? shiftY - naturalY : shiftY;
+    tipX = naturalX + offsetX;
+    tipY = naturalY + offsetY;
+    const dx = w - tipX, dy = h - tipY;
+    const length = Math.hypot(dx, dy);
+    const nx = dx / length, ny = dy / length;
+    const left = w - length / (2 * nx);
+    const top = left + h * ny / nx;
+    const upper = top > w ? h - length / (2 * ny) : 0;
+    const edge = left+'px '+h+'px,'+Math.min(w,top)+'px '+upper+'px';
+    face.style.clipPath = 'polygon(0 0,0 100%,'+edge+')';
+    fold.style.clipPath = 'polygon('+edge+',100% '+upper+'px,100% 100%)';
+    const xx = 1 - 2*nx*nx, xy = -2*nx*ny;
+    fold.style.transform = 'matrix('+[xx,xy,xy,-xx,tipX-xx*w-xy*h,tipY-xy*w+xx*h].join(',')+')';
+    fold.style.setProperty('--angle', (90 + Math.atan2(dy,dx)*180/Math.PI)+'deg');
+    fold.style.setProperty('--edge', (w*nx+h*ny-length/2)+'px');
+    fold.style.setProperty('--shade', Math.min(52,length*.4)+'px');
+    handle.style.transform = 'translate('+(tipX+30-w)+'px,'+(tipY+30-h)+'px)';
     overlay.style.setProperty('--copy-opacity', Math.min(1,(1-progress)*4));
   };
   let frame;
@@ -530,9 +523,9 @@ function setupRewardPaperPeel() {
     if (!dragging || removed || event.pointerId !== pointerId) return;
     if (Math.hypot(startX-event.clientX, startY-event.clientY) > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const x = Math.min(rect.width-32, event.clientX-rect.left-grabX);
+    const x = Math.min(rect.width-30, event.clientX-rect.left-grabX);
     const y = Math.min(rect.height-4, event.clientY-rect.top-grabY);
-    const next = Math.min(.95, Math.max(0,(rect.width-32-x + (rect.height-32-y)*.32)/rect.width));
+    const next = Math.min(.95, Math.max(0,(rect.width-30-x + (rect.height-30-y)*.32)/(2*(rect.width-30))));
     setProgress(next, x, y, true);
   };
   const onPointerUp = (event) => {
@@ -540,7 +533,7 @@ function setupRewardPaperPeel() {
     dragging = false;
     suppressClick = moved;
     overlay.classList.remove("is-dragging");
-    if (event.type === "pointerup" && progress >= .36) finish();
+    if (event.type === "pointerup" && progress >= .22) finish();
     else settle(0);
     if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
   };
