@@ -465,7 +465,8 @@ function setupRewardPaperPeel() {
     const top = left + h * ny / nx;
     const upper = top > w ? h - length / (2 * ny) : 0;
     const edge = left+'px '+h+'px,'+Math.min(w,top)+'px '+upper+'px';
-    face.style.clipPath = 'polygon(0 0,0 100%,'+edge+')';
+    const topEdge = upper > 0 ? ',100% 0' : '';
+    face.style.clipPath = 'polygon(0 0,0 100%,'+edge+topEdge+')';
     fold.style.clipPath = 'polygon('+edge+',100% '+upper+'px,100% 100%)';
     const xx = 1 - 2*nx*nx, xy = -2*nx*ny;
     fold.style.transform = 'matrix('+[xx,xy,xy,-xx,tipX-xx*w-xy*h,tipY-xy*w+xx*h].join(',')+')';
