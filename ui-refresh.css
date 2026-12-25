@@ -1099,6 +1099,11 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .payout-qr-preview { display:block; max-width:min(100%,240px); max-height:300px; object-fit:contain; justify-self:center; border:1px solid #ead9be; border-radius:10px; background:#fff; }
 .payout-qr-preview[hidden] { display:none; }
 .payout-upload-note { margin:0; }
+.payout-form .payout-submit-status { margin:0; padding:12px 14px; border:1px solid #e8bcb3; border-radius:10px; background:#fff0eb; color:#962f3b; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.payout-form .payout-submit-status[hidden] { display:none; }
+.payout-form .payout-submit-status[data-state="loading"] { border-color:#e5d2ad; background:#fff8e8; color:#96723d; }
+.payout-form .payout-submit-status[data-state="success"] { border-color:#cbdcc2; background:#f0f5e9; color:#526c49; }
+#payoutDialog > .toast,#blessingGate > .toast { width:max-content; max-width:calc(100vw - 36px); box-sizing:border-box; white-space:normal; text-align:center; }
 .bank-combobox { position:relative; min-width:0; }
 .bank-suggestions { position:absolute; z-index:8; inset:100% 0 auto; max-height:220px; overflow-y:auto; overscroll-behavior:contain; margin-top:5px; padding:5px; border:1px solid #dfcbae; border-radius:11px; background:#fffdf8; box-shadow:0 10px 28px #573b2726; }
 .bank-suggestions[hidden] { display:none; }

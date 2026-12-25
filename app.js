@@ -96,6 +96,11 @@ async function api(url, options = {}) {
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    if (response.status === 413) throw Error('Ảnh QR quá lớn. Chọn ảnh tối đa 1 MB rồi gửi lại.');
+    if (response.status === 404) throw Error('Máy chủ chưa cập nhật tính năng này. Vui lòng thử lại sau.');
+    throw Error('Máy chủ chưa trả được kết quả (HTTP ' + response.status + '). Vui lòng thử lại.');
+  }
   const data = await response.json();
   if (!response.ok) throw new Error(data.message || "Có lỗi xảy ra");
   return data;
@@ -108,6 +113,9 @@ function money(value) {
 function toast(message) {
   const node = $("#toast");
   if (!node) return;
+  // Native dialogs occupy the top layer, above toasts attached to the body.
+  const owner = document.querySelector('dialog[open]') || document.body;
+  if (node.parentElement !== owner) owner.append(node);
   node.textContent = String(message || "Có lỗi xảy ra");
   node.classList.add("show");
   clearTimeout(toastTimer);
@@ -984,7 +992,7 @@ payoutDialog.addEventListener('close', () => {
   payoutDialog.classList.remove('is-loading');
   $('#payoutList').setAttribute('aria-busy','false');
 });
-async function showPayouts({onlyIfOpen = false} = {}) {
+async function showPayouts({onlyIfOpen = false, submitted = false} = {}) {
   if (onlyIfOpen && !payoutDialog.open) return;
   if (!await requireLogin()) return;
   const dialog = $('#payoutDialog');
@@ -1022,9 +1030,10 @@ async function showPayouts({onlyIfOpen = false} = {}) {
         </fieldset>
         <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>Lưu QR nhận tiền từ ứng dụng ngân hàng rồi chọn ảnh tại đây. PNG, JPG, WebP · tối đa 1 MB.</small></label><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn" hidden><p class="payout-upload-note" role="status"></p></fieldset>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
+        <p class="payout-submit-status" role="status" aria-live="polite" hidden></p>
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
       </form>`}</article>`).join('') || '<p>Bạn chưa nhận lì xì nào.</p>';
-  } catch (error) { if (dialog.open && version === payoutViewVersion) $('#payoutList').textContent = error.message; }
+  } catch (error) { if (dialog.open && version === payoutViewVersion) $('#payoutList').textContent = submitted ? 'Đã gửi thông tin thành công, nhưng chưa tải lại được trạng thái. Đóng và mở lại để kiểm tra nhé, không cần gửi lại.' : error.message; }
   finally {
     if (version === payoutViewVersion) {
       dialog.classList.remove('is-loading');
@@ -1149,6 +1158,25 @@ function formatAccountHolder(event) {
 }
 $('#payoutList').addEventListener('input', formatAccountHolder);
 $('#payoutList').addEventListener('compositionend', formatAccountHolder);
+function payoutFeedback(form,message,state = 'error') {
+  const node = form.querySelector('.payout-submit-status');
+  if (!node) return;
+  node.textContent = message;
+  node.dataset.state = state;
+  node.hidden = false;
+  node.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+$('#payoutList').addEventListener('invalid', event => {
+  const form = event.target.closest('.payout-form');
+  if (!form) return;
+  const messages = {
+    bank:'Bạn chưa nhập hoặc chọn ngân hàng nhận tiền.',
+    account:'Nhập số tài khoản hợp lệ, gồm 5–30 chữ số.',
+    holder:'Nhập tên chủ tài khoản, ít nhất 2 ký tự.',
+    qrFile:'Bạn chưa chọn ảnh QR nhận tiền.'
+  };
+  payoutFeedback(form,messages[event.target.name] || 'Kiểm tra lại thông tin nhận lì xì nhé.');
+},true);
 $('#payoutList').addEventListener('submit', async event => {
   const form = event.target.closest('.payout-form');
   if (!form) return;
@@ -1156,18 +1184,28 @@ $('#payoutList').addEventListener('submit', async event => {
   const button = form.querySelector('button[type="submit"]');
   if (button.disabled) return;
   const qrMode = form.dataset.method === 'qr';
-  if (qrMode && !form.qrImage) { toast('Chọn ảnh QR và chờ ảnh hiện ra trước khi gửi nhé.'); return; }
+  if (qrMode && !form.qrImage) { payoutFeedback(form,'Chọn ảnh QR và chờ ảnh hiện ra trước khi gửi nhé.'); return; }
   button.disabled = true;
   const submitLabel = button.innerHTML;
   button.textContent = qrMode ? 'Đang kiểm tra và gửi QR…' : 'Đang gửi thông tin…';
+  payoutFeedback(form,qrMode ? 'Đang kiểm tra QR ngân hàng và gửi yêu cầu. Bạn chờ một chút nhé…' : 'Đang gửi thông tin nhận lì xì…','loading');
   form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = true; });
   try {
     const data = qrMode ? {image:form.qrImage} : Object.fromEntries(new FormData(form));
     if (!qrMode) data.holder = normalizeAccountHolder(data.holder).trim();
-    await api('/api/payouts/' + form.dataset.id + (qrMode ? '/qr' : ''), {method:'POST', body:JSON.stringify(data)});
-    await showPayouts({onlyIfOpen:true});
+    await api('/api/payouts/' + form.dataset.id + (qrMode ? '/qr' : ''), {method:'POST', body:JSON.stringify(data),signal:AbortSignal.timeout(35000)});
+    payoutFeedback(form,'Đã gửi thông tin thành công! Bạn chờ một chút để lộc về nhé.','success');
+    await showPayouts({onlyIfOpen:true,submitted:true});
     toast('Đã gửi thông tin. Bạn chờ một chút xíu để lộc về nhé!');
-  } catch (error) { toast(error.message); button.innerHTML = submitLabel; button.disabled = false; form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = false; }); }
+  } catch (error) {
+    const message = ['TimeoutError','AbortError'].includes(error.name)
+      ? 'Máy chủ trả lời chậm. Hãy đóng và mở lại để kiểm tra yêu cầu đã được lưu chưa trước khi gửi lại.'
+      : error instanceof TypeError ? 'Kết nối bị gián đoạn. Kiểm tra mạng rồi mở lại để xem yêu cầu đã được lưu chưa.' : error.message;
+    payoutFeedback(form,message);
+    button.innerHTML = submitLabel;
+    button.disabled = false;
+    form.querySelectorAll('[data-payout-method]').forEach(node => { node.disabled = false; });
+  }
 });
 
 init().catch((error) => {
