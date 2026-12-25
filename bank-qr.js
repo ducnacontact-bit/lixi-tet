@@ -6,7 +6,9 @@ function fields(text) {
     if (!/^\d{4}$/.test(header)) throw Error('Cấu trúc VietQR không hợp lệ.');
     const tag=header.slice(0,2),length=Number(header.slice(2));
     offset+=4;
-    if (!length || offset+length>text.length || result.has(tag)) throw Error('Cấu trúc VietQR không hợp lệ.');
+    // Some bank apps emit empty optional fields (e.g. Techcombank tags 83/84).
+    // Required payment fields are validated separately below.
+    if (offset+length>text.length || result.has(tag)) throw Error('Cấu trúc VietQR không hợp lệ.');
     result.set(tag,text.slice(offset,offset+length));
     offset+=length;
   }

@@ -271,7 +271,17 @@ app.get('/api/admin/payouts/:id/qr', requireAdmin, route(async (req,res) => {
   const reward = rewards.find(item => Number(item.id) === Number(draw?.item_id));
   const wish = String(reward?.message || 'Chuc ban nam moi binh an van su nhu y').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   const description = ('LOC' + id + ' ' + wish).slice(0,50).trim();
-  res.json({id,bank:row.bank,account:row.account,holder:row.holder,amount,description,uploaded:row.bank === 'QR_UPLOAD'});
+  const item = {id,bank:row.bank,account:row.account,holder:row.holder,amount,description,uploaded:row.bank === 'QR_UPLOAD'};
+  if (item.uploaded) {
+    try {
+      const original = await payouts('getQr',{id});
+      if (!original?.qr_image || !validQrImage(original.qr_image)) throw Error('Không tìm thấy ảnh QR hợp lệ.');
+      const decoded = await readBankQr(original.qr_image);
+      item.bank = item.bankBin = decoded.bin;
+      item.account = decoded.account;
+    } catch (error) { item.qrError = error.message; }
+  }
+  res.json(item);
 }));
 app.get('/api/admin/payouts/:id/qr-image', requireAdmin, route(async (req,res) => {
   res.setHeader('Cache-Control','no-store');
@@ -279,11 +289,19 @@ app.get('/api/admin/payouts/:id/qr-image', requireAdmin, route(async (req,res) =
   if (!/^\d{6}$/.test(bank)) return res.status(400).json({message:'Chọn ngân hàng nhận hợp lệ.'});
   const row = (await payouts('list')).find(item => Number(item.id) === Number(req.params.id) && item.status === 'pending');
   if (!row) return res.status(404).json({message:'Không còn yêu cầu chờ chuyển khoản.'});
+  let account = row.account;
+  if (row.bank === 'QR_UPLOAD') {
+    const original = await payouts('getQr',{id:Number(req.params.id)});
+    if (!original?.qr_image || !validQrImage(original.qr_image)) return res.status(422).json({message:'Không đọc được ảnh QR nhận tiền.'});
+    const decoded = await readBankQr(original.qr_image);
+    if (bank !== decoded.bin) return res.status(400).json({message:'Ngân hàng phải khớp với QR người nhận đã gửi.'});
+    account = decoded.account;
+  }
   const amount = Number(row.item_value);
-  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || !/^\d{5,19}$/.test(row.account)) return res.status(400).json({message:'Thông tin chuyển khoản không hợp lệ.'});
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 9999999999999 || !/^[a-zA-Z0-9]{1,19}$/.test(account)) return res.status(400).json({message:'Thông tin chuyển khoản không hợp lệ.'});
   const description = String(req.query.description || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').replace(/[^a-zA-Z0-9 ]/g,' ').slice(0,50).trim();
   const query = new URLSearchParams({amount:String(amount),addInfo:description,accountName:row.holder});
-  const response = await fetch(`https://img.vietqr.io/image/${bank}-${row.account}-qr_only.svg?${query}`, {signal:AbortSignal.timeout(15000),redirect:'error'});
+  const response = await fetch(`https://img.vietqr.io/image/${bank}-${encodeURIComponent(account)}-qr_only.svg?${query}`, {signal:AbortSignal.timeout(15000),redirect:'error'});
   if (!response.ok || !response.headers.get('content-type')?.includes('image/svg+xml')) return res.status(502).json({message:'Chưa tạo được QR. Vui lòng thử lại.'});
   res.type('image/svg+xml').send(Buffer.from(await response.arrayBuffer()));
 }));

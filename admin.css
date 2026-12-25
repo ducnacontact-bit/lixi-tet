@@ -83,6 +83,10 @@ button:disabled { opacity:.5; cursor:default; }
 .panel td button.qr-thumbnail { display:grid; justify-items:center; gap:5px; padding:7px; background:#fffdf8; border:1px solid #eadbc4; color:#802637; }
 .qr-thumbnail img { display:block; width:64px; height:64px; object-fit:contain; background:white; }
 .qr-thumbnail span { font-size:10px; }
+.qr-generated-note { font-size:11px; line-height:1.7; color:#8c765c; padding:10px 12px; border-radius:9px; background:#f6eddc; }
+.qr-original { margin-top:12px; border:1px solid #e8d9c1; border-radius:10px; padding:11px 13px; }
+.qr-original summary { cursor:pointer; font-size:12px; color:#802637; }
+.qr-original img { display:block; max-width:100%; max-height:300px; object-fit:contain; margin:12px auto 0; }
 @media(max-width:480px) { .draw-actions { width:100%; flex-wrap:wrap; } .draw-actions input { flex-basis:100%; } }
 #payoutQr { width:min(460px,calc(100% - 28px)); max-height:90dvh; overflow:auto; border:1px solid var(--line); border-radius:22px; padding:28px; background:var(--paper); color:var(--ink); }
 #payoutQr::backdrop { background:#32182199; backdrop-filter:blur(4px); }

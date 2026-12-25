@@ -175,7 +175,7 @@ async function showPayoutQr(id) {
   try {
     const item = await api('/api/admin/payouts/' + id + '/qr');
     if (request !== qrRequest || !dialog.open) return;
-    if (item.uploaded) {
+    if (item.uploaded && !item.bankBin) {
       content.innerHTML = `<div class="qr-recipient"><span class="qr-caption">QR DO NGƯỜI CHƠI GỬI</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b><strong>${escapeHTML(item.holder)}</strong></div><div class="qr-image-wrap"><img id="qrImage" alt="QR nhận tiền do người chơi gửi" hidden><span id="qrPlaceholder" class="qr-placeholder">Đang tải ảnh QR…</span></div><p id="qrStatus">Quét QR rồi kiểm tra người nhận, nhập đúng số tiền trên và lời chúc bên dưới.</p><div class="qr-settings"><label>Nội dung chuyển khoản<input id="uploadedQrMemo" readonly value="${escapeHTML(item.description)}"></label><button type="button" class="button ghost" id="copyQrMemo">Copy lời chúc</button></div><button type="button" id="downloadPayoutQr" class="button export" disabled>Tải QR về máy <span class="qr-filetype">PNG</span></button>`;
       $('#copyQrMemo').onclick = async () => {
         try { await navigator.clipboard.writeText(item.description); toast('Đã copy nội dung chuyển khoản'); } catch { toast('Hãy chọn và copy nội dung trong ô phía trên.'); }
@@ -196,16 +196,24 @@ async function showPayoutQr(id) {
       });
       return;
     }
-    const banks = payoutBanks || await api('/api/admin/payout-banks');
-    payoutBanks = banks;
+    let banks = payoutBanks;
+    if (!banks) {
+      try { banks = payoutBanks = await api('/api/admin/payout-banks'); }
+      catch (error) {
+        if (!item.bankBin) throw error;
+        banks = [{bin:item.bankBin,shortName:'Ngân hàng BIN ' + item.bankBin}];
+      }
+    }
+    if (item.bankBin && !banks.some(bank => String(bank.bin) === String(item.bankBin))) banks = [...banks,{bin:item.bankBin,shortName:'Ngân hàng BIN ' + item.bankBin}];
     if (request !== qrRequest || !dialog.open) return;
     const matches = banks.filter(bank => [bank.bin,bank.code,bank.shortName,bank.name].some(value => bankKey(value) === bankKey(item.bank)));
     const selected = matches.length === 1 ? matches[0].bin : '';
     content.innerHTML = `<div class="qr-recipient"><span class="qr-caption">LÌ XÌ GỬI TẶNG</span><b>${Number(item.amount).toLocaleString('vi-VN')} ₫</b><strong>${escapeHTML(item.holder)}</strong><span>${escapeHTML(item.account)} · ${escapeHTML(item.bank)}</span></div>
       <div class="qr-image-wrap"><img id="qrImage" alt="Mã QR chuyển lì xì" referrerpolicy="no-referrer" hidden><span class="qr-placeholder" id="qrPlaceholder">QR chuyển khoản</span></div><p id="qrStatus" role="status"></p>
       <div class="qr-settings">
-      <label>Ngân hàng nhận<select id="qrBank"><option value="">Chọn đúng ngân hàng để tạo QR</option>${banks.map(bank => `<option value="${escapeHTML(bank.bin)}" ${bank.bin === selected ? 'selected' : ''}>${escapeHTML(bank.shortName || bank.name)}</option>`).join('')}</select></label>
+      <label>Ngân hàng nhận<select id="qrBank" ${item.uploaded ? 'disabled' : ''}><option value="">Chọn đúng ngân hàng để tạo QR</option>${banks.map(bank => `<option value="${escapeHTML(bank.bin)}" ${String(bank.bin) === String(selected) ? 'selected' : ''}>${escapeHTML(bank.shortName || bank.name)}</option>`).join('')}</select></label>
       <label>Nội dung chuyển khoản<input id="qrDescription" maxlength="50" value="${escapeHTML(item.description)}"></label></div>
+      ${item.uploaded ? `<p class="qr-generated-note">QR mới có sẵn đúng tiền lì xì và lời chúc. Tài khoản nhận được đọc từ QR người chơi gửi; hãy đối chiếu tên trong app ngân hàng.</p><details class="qr-original"><summary>Đối chiếu ảnh QR gốc</summary><img src="${appPath('/api/admin/payouts/' + id + '/uploaded-qr-image')}" alt="Ảnh QR gốc người chơi đã gửi" loading="lazy"></details>` : ''}
       <button type="button" id="downloadPayoutQr" class="button export" disabled>Tải QR về máy <span class="qr-filetype">PNG</span></button>`;
     function updateQr() {
       const bank = $('#qrBank').value;
@@ -218,7 +226,7 @@ async function showPayoutQr(id) {
       image.removeAttribute('src');
       if (!bank) { $('#qrStatus').textContent = 'Chọn ngân hàng nhận để hiển thị QR.'; return; }
       $('#qrStatus').textContent = 'Đang tạo mã QR…';
-      image.onload = () => { image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; $('#qrStatus').textContent = 'Mở ứng dụng ngân hàng và quét mã'; };
+      image.onload = () => { if (request !== qrRequest || !dialog.open) return; image.hidden = false; $('#qrPlaceholder').hidden = true; $('#downloadPayoutQr').disabled = false; $('#qrStatus').textContent = item.uploaded ? 'QR mới đã có số tiền và lời chúc · Quét để chuyển lì xì' : 'Mở ứng dụng ngân hàng và quét mã'; };
       image.onerror = () => { image.hidden = true; $('#qrStatus').textContent = 'Chưa tải được QR. Chọn lại ngân hàng để thử lại hoặc chuyển khoản bằng thông tin bên trên.'; };
       const query = new URLSearchParams({bank,description});
       image.src = appPath(`/api/admin/payouts/${id}/qr-image?${query}`);
