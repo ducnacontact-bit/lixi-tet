@@ -407,8 +407,7 @@ function setupRewardPaperPeel() {
   const overlay = document.createElement("div");
   overlay.className = "paper-peel-overlay";
   overlay.setAttribute("aria-label", "Lớp giấy che lời chúc lì xì");
-  overlay.style.setProperty("--peel-x", "100%");
-  overlay.style.setProperty("--peel-y", "100%");
+
   overlay.innerHTML = `<div class="paper-peel-copy" aria-hidden="true">
     <span class="paper-peel-seal"></span>
     <p class="eyebrow">ĐINH MÙI · 2027</p>
@@ -417,7 +416,7 @@ function setupRewardPaperPeel() {
     <small>Kéo góc dưới để mở thiệp</small>
     </div><button class="paper-peel-handle" type="button" aria-label="Kéo hoặc nhấn góc dưới bên phải để mở thiệp lì xì"><span aria-hidden="true">↖</span></button>`;
   modal.append(overlay);
-  const handle = $(".paper-peel-handle", overlay);
+  const handle = overlay.querySelector(".paper-peel-handle");
   let startX = 0;
   let startY = 0;
   let progress = 0;
@@ -426,27 +425,49 @@ function setupRewardPaperPeel() {
   let suppressClick = false;
   let removed = false;
   let finishTimer = 0;
-  const gripOffset = 58;
-
+  const face = document.createElement("div");
+  face.className = "paper-front";
+  face.append(overlay.firstElementChild);
+  const fold = document.createElement("div");
+  fold.className = "paper-back";
+  const shadow = document.createElement("div");
+  shadow.className = "fold-shadow";
+  shadow.append(fold);
+  overlay.prepend(face, shadow);
+  handle.textContent = "";
+  modal.scrollTop = 0;
+  modal.classList.add("peeling");
+  const controls = [$("#modalContent"), modal.querySelector(".modal-actions")];
+  controls.forEach(node => node.inert = true);
+  const clearPaper = () => {
+    overlay.remove();
+    modal.classList.remove("peeling");
+    controls.forEach(node => node.inert = false);
+  };
+  // Reflect the lifted corner across the crease in pixel space.
   const setProgress = (next) => {
     progress = Math.max(0, Math.min(1, next));
-    overlay.style.setProperty("--peel-x", `${(1 - progress) * 100}%`);
-    overlay.style.setProperty("--peel-y", `${(1 - progress) * 100}%`);
-    overlay.style.setProperty("--copy-opacity", String(Math.max(0, 1 - progress * 5)));
-    handle.style.left = `calc(${(1 - progress) * 100}% - 58px)`;
-    handle.style.top = `calc(${(1 - progress) * 100}% - 58px)`;
+    const w = overlay.clientWidth, h = overlay.clientHeight;
+    const travel = 48 + progress * (w + h - 48);
+    const x = w - travel, y = h - travel;
+    fold.style.setProperty("--crease", (x+h)/Math.SQRT2+"px");
+    face.style.clipPath = 'polygon(0 0,100% 0,100% '+y+'px,'+x+'px 100%,0 100%)';
+    fold.style.clipPath = 'polygon('+x+'px 100%,100% '+y+'px,'+x+'px '+y+'px)';
+    handle.style.transform = 'translate('+ (48-travel) +'px,'+ (48-travel) +'px)';
+    overlay.style.setProperty('--copy-opacity', Math.max(0,1-progress*4));
   };
+  setProgress(0);
   const finish = () => {
     if (removed) return;
     removed = true;
-    setProgress(1);
     overlay.classList.remove("is-dragging");
-    overlay.classList.add("is-peeled");
+    setProgress(1);
     handle.disabled = true;
     finishTimer = window.setTimeout(() => {
-      overlay.remove();
-      requestAnimationFrame(celebrateReward);
-    }, 280);
+      clearPaper();
+      $("#closeModal").focus({preventScroll:true});
+      celebrateReward();
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 370);
   };
   const onPointerDown = (event) => {
     if (removed || event.button > 0) return;
@@ -465,7 +486,7 @@ function setupRewardPaperPeel() {
     const dy = Math.max(0, startY - event.clientY);
     if (dx + dy > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const diagonalProgress = (dx / rect.width + dy / Math.max(1, rect.height - gripOffset)) / 2;
+    const diagonalProgress = (dx + dy) / (2 * (rect.width + rect.height - 48));
     setProgress(diagonalProgress);
   };
   const onPointerUp = () => {
@@ -473,7 +494,7 @@ function setupRewardPaperPeel() {
     dragging = false;
     suppressClick = moved;
     overlay.classList.remove("is-dragging");
-    if (progress >= .38) finish();
+    if (progress >= .19) finish();
     else setProgress(0);
     if (suppressClick) window.setTimeout(() => { suppressClick = false; }, 0);
   };
@@ -493,7 +514,7 @@ function setupRewardPaperPeel() {
     handle.removeEventListener("pointerup", onPointerUp);
     handle.removeEventListener("pointercancel", onPointerUp);
     handle.removeEventListener("click", onClick);
-    overlay.remove();
+    clearPaper();
   };
 }
 
