@@ -765,13 +765,21 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .paper-peel-copy p { margin:10px 0; font:italic clamp(15px,4vw,18px) Georgia,serif; }
 .paper-peel-copy small { position:absolute; bottom:12%; color:#f3d7a7; font-size:11px; letter-spacing:.04em; }
 .paper-back {
-  background:linear-gradient(135deg,#f1dfbd, #fff7de calc(var(--crease) - 36px), #fffef4 calc(var(--crease) - 18px), #d4af7a calc(var(--crease) - 5px), #885431 var(--crease));
-  background-size:100% 100%;
+  --edge:calc(var(--crease) - var(--curl));
+  background:linear-gradient(var(--angle),#400e1c var(--edge),
+    #772737 calc(var(--edge) + var(--curl)*.42),
+    #aa5860 calc(var(--edge) + var(--curl)*.72),
+    #69202e calc(var(--crease) - 5px),#390916 var(--crease));
+}
+.paper-back::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(var(--angle),transparent calc(var(--edge) + 13px),
+    #efcc8977 calc(var(--edge) + 14px),transparent calc(var(--edge) + 15px));
 }
 .fold-shadow {
-  position:absolute; inset:0; pointer-events:none; filter:drop-shadow(-6px -8px 9px #34061088);
+  position:absolute; inset:0; pointer-events:none;
+  filter:drop-shadow(8px 3px 9px #30081177) drop-shadow(-4px 0 5px #28061255);
 }
-
 .paper-peel-handle {
   position:absolute; bottom:0; right:0; width:88px; height:88px; border:0;
   background:transparent; touch-action:none; cursor:grab; transition:none;

@@ -412,7 +412,7 @@ function setupRewardPaperPeel() {
     <span class="paper-peel-seal"></span>
     <h3>Lộc Đầu Xuân</h3>
     <p>Một chút lộc · Một lời chúc</p>
-    <small>Kéo góc dưới để mở thiệp</small>
+    <small>Kéo góc dưới bên phải sang trái để mở thiệp</small>
     </div><button class="paper-peel-handle" type="button" aria-label="Kéo hoặc nhấn góc dưới bên phải để mở thiệp lì xì"><span aria-hidden="true">↖</span></button>`;
   modal.append(overlay);
   const handle = overlay.querySelector(".paper-peel-handle");
@@ -443,22 +443,24 @@ function setupRewardPaperPeel() {
     modal.classList.remove("peeling");
     controls.forEach(node => node.inert = false);
   };
-  // Reflect the lifted corner across the crease in pixel space.
+  // The lower edge leads the top edge as the page turns around its left spine.
   const setProgress = (next) => {
     progress = Math.max(0, Math.min(1, next));
     const w = overlay.clientWidth, h = overlay.clientHeight;
-    const travel = 48 + progress * (w + h - 48);
-    const x = w - travel, y = h - travel;
-    // Two curved edges meet at the lifted tip. The spine bows towards the result.
-    const bend = Math.min(travel * .12, w * .085);
-    const spine = ' Q '+(w-travel*.5+bend)+' '+(h-travel*.5+bend)+' '+x+' '+h;
-    face.style.clipPath = 'path("M 0 0 H '+w+' V '+y+spine+' H 0 Z")';
-    fold.style.clipPath = 'path("M '+w+' '+y+spine+
-      ' C '+(x+bend)+' '+(h-travel*.28)+' '+(x+bend*2)+' '+(y+bend)+' '+x+' '+y+
-      ' C '+(x+travel*.23)+' '+(y+bend*1.6)+' '+(w-bend)+' '+(y+bend*.6)+' '+w+' '+y+' Z")';
-    fold.style.setProperty('--crease', (x+h+bend)/Math.SQRT2+'px');
-    handle.style.transform = 'translate('+ (48-travel) +'px,'+ (48-travel) +'px)';
-    overlay.style.setProperty('--copy-opacity', Math.max(0,1-progress*4));
+    const lift = Math.sin(progress * Math.PI);
+    const top = (w - 4) * (1 - progress);
+    const bottom = (w - 36) * (1 - progress) - w * .21 * lift;
+    const tip = bottom - 32 - w * .19 * lift;
+    const rise = 12 + h * .09 * lift;
+    const upperTip = top - 2 - w * .07 * lift;
+    face.style.clipPath = 'polygon(0 0,'+top+'px 0,'+bottom+'px 100%,0 100%)';
+    fold.style.clipPath = 'polygon('+upperTip+'px 0,'+top+'px 0,'+bottom+'px 100%,'+tip+'px '+(h-rise)+'px)';
+    const slope = (top-bottom)/h;
+    fold.style.setProperty('--angle', (90+Math.atan(slope)*180/Math.PI)+'deg');
+    fold.style.setProperty('--crease', top/Math.hypot(1,slope)+'px');
+    fold.style.setProperty('--curl', (32+w*.19*lift)+'px');
+    handle.style.transform = 'translate('+(tip+68-w)+'px,'+(12-rise)+'px)';
+    overlay.style.setProperty('--copy-opacity', Math.min(1,(1-progress)*4));
   };
   let frame;
   const settle = target => {
@@ -504,7 +506,7 @@ function setupRewardPaperPeel() {
     const dy = Math.max(0, startY - event.clientY);
     if (dx + dy > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const diagonalProgress = (dx + dy) / (rect.width + rect.height - 48);
+    const diagonalProgress = (dx + dy * .32) / rect.width;
     setProgress(diagonalProgress);
   };
   const onPointerUp = () => {
