@@ -20,6 +20,8 @@ function escapeHTML(value) {
 
 function toast(message) {
   const node = $('#toast');
+  const owner = document.querySelector('dialog[open]') || document.body;
+  if (node.parentElement !== owner) owner.append(node);
   node.textContent = message;
   node.classList.add('show');
   setTimeout(() => node.classList.remove('show'), 2200);
@@ -77,7 +79,7 @@ function itemRows(kind, items) {
 function labelRows(selector) {
   const table = $(selector).closest('table');
   const headers = table.querySelectorAll('th');
-  table.querySelectorAll('td:not(:last-child)').forEach(cell => {
+  table.querySelectorAll('td:not(:last-child):not([colspan])').forEach(cell => {
     cell.dataset.label = headers[cell.cellIndex].textContent;
   });
 }
@@ -105,7 +107,7 @@ function drawRows(draws) {
   return draws.map(item => `<tr>
     <td><span class="type-badge ${item.type === 'lixi' ? 'lixi' : 'fortune'}">${item.type === 'lixi' ? 'Lì xì' : 'Quẻ'}</span></td>
     <td>${escapeHTML(item.item_title)}</td>
-    <td>${escapeHTML(item.item_value)}</td>
+    <td>${item.type === 'lixi' ? Number(item.item_value).toLocaleString('vi-VN') + ' ₫' : escapeHTML(item.item_value)}</td>
     <td><span>${escapeHTML(item.name || item.provider || '-')}<br><small>${escapeHTML(item.email || '-')}</small></span></td>
     <td>${escapeHTML(item.ip_address || '-')}</td>
     <td>${dateTime(item.created_at)}</td>
@@ -116,11 +118,11 @@ function drawRows(draws) {
 async function loadDashboard(addedKind) {
   const [stats, rewards, fortunes, draws] = await Promise.all(['/api/admin/stats', '/api/admin/rewards', '/api/admin/fortunes', '/api/admin/draws'].map(url => api(url)));
   $('#stats').innerHTML = [
-    ['rewards', 'Mặt hàng lì xì', '🎁'],
-    ['fortunes', 'Quẻ đang quản lý', '☯'],
-    ['draws', 'Tổng lượt rút', '✦'],
-    ['remaining', 'Phong bao còn lại', '🧧']
-  ].map(([key, label, icon]) => `<div class="stat"><b>${escapeHTML(stats[key])}</b><span>${icon} ${label}</span></div>`).join('');
+    ['rewards', 'Loại phong bao'],
+    ['fortunes', 'Quẻ đầu năm'],
+    ['draws', 'Lượt chơi đã ghi nhận'],
+    ['remaining', 'Phong bao còn lại']
+  ].map(([key, label],index) => `<div class="stat"><span class="stat-index">0${index+1}</span><b>${Number(stats[key] || 0).toLocaleString('vi-VN')}</b><span>${label}</span></div>`).join('');
   catalog = { rewards, fortunes, draws };
   for (const kind of Object.keys(itemPages)) {
     renderItems(kind, addedKind === kind ? Infinity : itemPages[kind]);
@@ -129,21 +131,46 @@ async function loadDashboard(addedKind) {
   await loadPayouts();
 }
 
-async function loadPayouts() {
-  try {
-    const rows = await api('/api/admin/payouts');
-    $('#payoutError').textContent = '';
+let payoutRows = [];
+let payoutFilter = 'all';
+function renderPayouts() {
+    const query = searchKey($('#searchPayouts').value).trim();
+    const rows = payoutRows.filter(row => (payoutFilter === 'all' || row.status === payoutFilter) && searchKey([row.name,row.email,row.holder,row.bank,row.account,row.id,row.item_value].join(' ')).includes(query));
+    const pending = payoutRows.filter(row => row.status === 'pending');
+    $('#pendingBadge').textContent = pending.length;
+    $('#pendingBadge').hidden = pending.length === 0;
+    $('#payoutSummary').textContent = `${rows.length} yêu cầu hiển thị · ${pending.length} chờ chuyển · ${pending.reduce((sum,row) => sum + Number(row.item_value),0).toLocaleString('vi-VN')} ₫ cần gửi`;
+    document.querySelectorAll('[data-payout-filter]').forEach(node => node.setAttribute('aria-pressed',String(node.dataset.payoutFilter === payoutFilter)));
     $('#payoutsTable').innerHTML = rows.map(row => `<tr>
-      <td>${escapeHTML(row.name || row.email || 'Người chơi')}<br><small>Lượt #${Number(row.id)}</small></td>
-      <td>${Number(row.item_value).toLocaleString('vi-VN')} ₫</td>
+      <td><span class="recipient-name">${escapeHTML(row.name || row.email || 'Người chơi')}</span><small class="recipient-code">Lượt #${Number(row.id)}</small></td>
+      <td><strong class="table-amount">${Number(row.item_value).toLocaleString('vi-VN')} ₫</strong></td>
       <td>${row.bank === 'QR_UPLOAD' ? `<button type="button" class="payout-qr qr-thumbnail" data-id="${Number(row.id)}"><img src="${appPath('/api/admin/payouts/' + Number(row.id) + '/uploaded-qr-image')}" loading="lazy" alt="QR đã gửi"><span>Xem ảnh QR</span></button>` : escapeHTML(row.bank)}</td><td>${escapeHTML(row.account || '—')}</td><td>${escapeHTML(row.holder)}</td>
-      <td>${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}<br><small>${escapeHTML(row.reference || '')}</small></td>
-      <td>${row.status === 'paid' ? 'Hoàn tất' : `<button class="payout-qr" data-id="${Number(row.id)}">${row.bank === 'QR_UPLOAD' ? 'Xem QR đã gửi' : 'QR chuyển tiền'}</button> <button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</td>
-    </tr>`).join('') || '<tr><td colspan="7">Chưa có yêu cầu nhận tiền.</td></tr>';
+      <td><span class="payment-state ${row.status === 'paid' ? 'is-paid' : 'is-pending'}">${row.status === 'paid' ? 'Đã chuyển' : 'Chờ chuyển'}</span><small class="recipient-code">${escapeHTML(row.reference || '')}</small></td>
+      <td><div class="payout-row-actions">${row.status === 'paid' ? '<span class="completed-note">Đã hoàn tất</span>' : `<button class="payout-qr" data-id="${Number(row.id)}">${row.bank === 'QR_UPLOAD' ? 'Xem QR' : 'QR chuyển tiền'}</button><button class="mark-paid" data-id="${Number(row.id)}">Xác nhận đã chuyển</button>`}</div></td>
+    </tr>`).join('') || '<tr><td colspan="7">Không có yêu cầu phù hợp.</td></tr>';
     labelRows('#payoutsTable');
+}
+async function loadPayouts() {
+  const button = $('#refreshPayouts');
+  button.disabled = true;
+  button.classList.add('is-loading');
+  try {
+    payoutRows = await api('/api/admin/payouts');
+    $('#payoutError').textContent = '';
+    renderPayouts();
   } catch (error) { $('#payoutError').textContent = error.message; }
+  finally { button.disabled = false; button.classList.remove('is-loading'); }
 }
 $('#refreshPayouts').onclick = loadPayouts;
+$('#searchPayouts').oninput = renderPayouts;
+document.querySelectorAll('[data-payout-filter]').forEach(button => {
+  button.onclick = () => { payoutFilter = button.dataset.payoutFilter; renderPayouts(); };
+});
+document.querySelectorAll('.admin-nav a').forEach(link => {
+  link.addEventListener('click', () => {
+    document.querySelectorAll('.admin-nav a').forEach(node => node.classList.toggle('is-active',node === link));
+  });
+});
 
 let payoutBanks;
 let qrRequest = 0;

@@ -11,12 +11,12 @@
   </script>
   <meta name="theme-color" content="#8b1822" />
   <title>Quản trị · Lì Xì Tết</title>
-  <link rel="stylesheet" href="admin.css?v=20261225-11" />
+  <link rel="stylesheet" href="admin.css?v=20261225-12" />
 </head>
 <body>
   <main class="admin-shell">
     <section id="loginView" class="login-card" aria-labelledby="loginTitle">
-      <div class="login-emblem" aria-hidden="true">LỘC</div>
+      <img class="login-emblem" src="images/dinh-mui-2027.svg" alt="" width="60" height="70" />
       <p class="kicker">LÌ XÌ TẾT · QUẢN TRỊ</p>
       <h1 id="loginTitle">Chào mừng trở lại</h1>
       <p>Quản lý kho lì xì, nội dung quẻ và theo dõi những dấu ấn đầu xuân.</p>
@@ -32,13 +32,25 @@
     </section>
 
     <section id="dashboardView" hidden>
+      <aside class="admin-sidebar">
+        <a class="admin-brand" href="#stats"><img src="images/dinh-mui-2027.svg" alt="" width="40" height="48"><span><b>Lộc Đầu Xuân</b><small>KHÔNG GIAN QUẢN TRỊ</small></span></a>
+        <p class="sidebar-label">ĐIỀU HÀNH MÙA LỘC</p>
+        <nav class="admin-nav" aria-label="Các mục quản trị">
+          <a href="#stats" class="is-active"><span>01</span> Tổng quan</a>
+          <a href="#payoutSection"><span>02</span> Chuyển lì xì <i id="pendingBadge" hidden>0</i></a>
+          <a href="#rewardsSection"><span>03</span> Kho phong bao</a>
+          <a href="#fortunesSection"><span>04</span> Quẻ đầu năm</a>
+          <a href="#activitySection"><span>05</span> Lịch sử lượt chơi</a>
+        </nav>
+        <div class="sidebar-season"><span>ĐINH MÙI · 2027</span><p>Gieo điều lành.<br>Gửi lộc đến mọi người.</p></div>
+      </aside>
+      <div class="admin-content">
       <header class="admin-header">
         <div class="admin-heading">
-          <div class="admin-seal" aria-hidden="true">LỘC</div>
           <div>
-            <p class="kicker">LÌ XÌ TẾT · ADMIN</p>
-            <h1>Tổng quan mùa lộc</h1>
-            <p class="header-note">Điều chỉnh nội dung và theo dõi hoạt động trong một nơi.</p>
+            <p class="kicker">SỔ LỘC · XUÂN ĐINH MÙI</p>
+            <h1>Quản lý mùa lộc</h1>
+            <p class="header-note">Những món quà nhỏ, một mùa xuân thật ấm.</p>
           </div>
         </div>
         <div class="header-actions">
@@ -50,7 +62,15 @@
 
       <p id="serverNotice" class="panel" role="alert" hidden>Máy chủ chưa có API quản trị mới. Tạm dừng thêm, sửa và xóa. Trong terminal đang chạy dự án, nhấn Ctrl + C, chạy <code>npm run dev</code> rồi tải lại trang này.</p><section class="stats" id="stats" aria-label="Số liệu tổng quan"></section>
 
-      <section class="panel">
+      <section class="panel payout-panel" id="payoutSection" aria-labelledby="payoutSectionTitle">
+        <div class="panel-heading"><div><p class="section-kicker">GỬI LỘC ĐẾN MỌI NGƯỜI</p><h2 id="payoutSectionTitle">Chuyển lì xì</h2></div><button class="button ghost" id="refreshPayouts">Làm mới</button></div>
+        <p class="panel-note">Quét QR để chuyển khoản, sau đó xác nhận bằng mã giao dịch ngân hàng.</p>
+        <div class="payout-toolbar"><div class="status-filters" role="group" aria-label="Lọc trạng thái nhận tiền"><button type="button" data-payout-filter="all" aria-pressed="true">Tất cả</button><button type="button" data-payout-filter="pending" aria-pressed="false">Chờ chuyển</button><button type="button" data-payout-filter="paid" aria-pressed="false">Đã chuyển</button></div><input type="search" id="searchPayouts" placeholder="Tìm người nhận, ngân hàng, STK…" aria-label="Tìm yêu cầu nhận tiền"></div>
+        <div class="table-wrap"><table><thead><tr><th>Người nhận</th><th>Số tiền</th><th>Ngân hàng / QR</th><th>Số tài khoản</th><th>Chủ tài khoản</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="payoutsTable"></tbody></table></div>
+        <div class="panel-footnote" id="payoutSummary" aria-live="polite"></div><p id="payoutError" role="status"></p>
+      </section>
+
+      <section class="panel" id="rewardsSection">
         <div class="panel-heading">
           <div>
             <p class="section-kicker">KHO QUÀ TẶNG</p>
@@ -71,7 +91,7 @@
         </nav>
       </section>
 
-      <section class="panel">
+      <section class="panel" id="fortunesSection">
         <div class="panel-heading">
           <div>
             <p class="section-kicker">NỘI DUNG ĐẦU NĂM</p>
@@ -92,13 +112,7 @@
         </nav>
       </section>
 
-      <section class="panel">
-        <div class="panel-heading"><div><p class="section-kicker">CHUYỂN KHOẢN THỦ CÔNG</p><h2>Yêu cầu nhận tiền</h2></div><button class="button ghost" id="refreshPayouts">Làm mới</button></div>
-        <p>Chuyển đúng số tiền bên dưới bằng ứng dụng ngân hàng, sau đó xác nhận với mã giao dịch.</p>
-        <div class="table-wrap"><table><thead><tr><th>Người nhận</th><th>Số tiền</th><th>Ngân hàng</th><th>Số tài khoản</th><th>Chủ tài khoản</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="payoutsTable"></tbody></table></div>
-        <p id="payoutError" role="status"></p>
-      </section>
-      <section class="panel activity-panel">
+      <section class="panel activity-panel" id="activitySection">
         <div class="panel-heading">
           <div>
             <p class="section-kicker">NHẬT KÝ HOẠT ĐỘNG</p>
@@ -117,6 +131,8 @@
         </div>
       </section>
       <div class="pager"><button class="button ghost" id="prevPage">‹ Trước</button><span id="pageInfo"></span><button class="button ghost" id="nextPage">Sau ›</button></div>
+      <footer class="admin-footer"><span>Lộc Đầu Xuân</span><span>Một mùa xuân thật đẹp đang chờ · 2027</span></footer>
+      </div>
     </section>
   </main>
   <dialog id="editor" aria-labelledby="editTitle">
@@ -134,6 +150,6 @@
     <p class="qr-footnote">QR được tạo qua VietQR.io bằng thông tin nhận tiền. Quét mã, kiểm tra tên người nhận rồi xác nhận trong ứng dụng ngân hàng. Chuyển thành công xong hãy đánh dấu đã chuyển ở danh sách.</p>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/lixi-tet/admin.js?v=20261225-17" onerror="this.onerror=null;this.src='/admin.js?v=20261225-17'"></script>
+  <script src="/lixi-tet/admin.js?v=20261225-18" onerror="this.onerror=null;this.src='/admin.js?v=20261225-18'"></script>
 </body>
 </html>
