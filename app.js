@@ -15,6 +15,8 @@ let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
 let activeReward = null;
+let rewardPeelFinished = false;
+let currentUserId = null;
 let rewardBusy = false;
 let envelopeBusy = false;
 let rewardStateChecked = false;
@@ -171,6 +173,7 @@ async function requireLogin() {
 function renderAccount(auth) {
   if (auth.shareOrigin) shareOrigin = auth.shareOrigin;
   recipient = auth.user?.name?.trim() || "bạn";
+  currentUserId = auth.user?.id ?? null;
   loggedIn = Boolean(auth.authenticated);
   const node = $("#accountStatus");
   if (!node) return;
@@ -325,6 +328,11 @@ async function drawReward(card, blessing) {
       revealPiece(card),
     ]);
     activeReward = {...reward, envelope_index:Number(card.dataset.index)};
+    rewardPeelFinished = false;
+    const revealKey = rewardRevealKey(activeReward);
+    if (revealKey) {
+      try { localStorage.removeItem(revealKey); } catch {}
+    }
     pendingEnvelopeReveal = { card, reward:activeReward, availableRewards:rewardCatalog };
     showRewardResult(card, activeReward);
     loadHistory().catch(() => {});
@@ -378,6 +386,9 @@ function restoreReward() {
     rewardStateChecked = true;
     if (!reward) return false;
     activeReward = reward;
+    const revealKey = rewardRevealKey(reward);
+    try { rewardPeelFinished = Boolean(revealKey && localStorage.getItem(revealKey) === '1'); }
+    catch { rewardPeelFinished = false; }
     const card = $(`.mini-envelope[data-index="${reward.envelope_index}"]`);
     $$('.mini-envelope').forEach(node => node.classList.toggle('is-selected',node === card));
     pendingEnvelopeReveal = {card,reward,availableRewards:rewardCatalog};
@@ -385,6 +396,12 @@ function restoreReward() {
     return true;
   })().finally(() => { rewardRecovery = null; });
   return rewardRecovery;
+}
+
+function rewardRevealKey(reward) {
+  return currentUserId != null && reward?.id != null
+    ? `lixi_reward_revealed_${currentUserId}_${reward.id}`
+    : null;
 }
 
 function openModal(content, reward = null) {
@@ -500,6 +517,14 @@ function setupRewardPaperPeel() {
     handle.disabled = true;
     finishTimer = window.setTimeout(() => {
       clearPaper();
+      if (rewardShare === activeReward && activeReward) {
+        rewardPeelFinished = true;
+        const revealKey = rewardRevealKey(activeReward);
+        if (revealKey) {
+          try { localStorage.setItem(revealKey, '1'); } catch {}
+        }
+        revealEnvelopes();
+      }
       $("#closeModal").focus({preventScroll:true});
       celebrateReward();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 370);
@@ -568,6 +593,19 @@ function closeModal() {
 function revealEnvelopes() {
   if (!pendingEnvelopeReveal) return;
   const { card, reward, availableRewards } = pendingEnvelopeReveal;
+  if (!rewardPeelFinished) {
+    $$(".mini-envelope").forEach((envelope) => {
+      const chosen = envelope === card;
+      envelope.querySelector('.envelope-amount')?.remove();
+      envelope.classList.remove('amount-revealed');
+      envelope.disabled = !chosen;
+      envelope.classList.toggle('is-received', chosen);
+      envelope.setAttribute('aria-label', chosen ? 'Mừng Xuân · Chạm để mở thiệp lì xì' : 'Bao lì xì đã có người chọn');
+      if (chosen) $("small", envelope).textContent = "Mừng Xuân · Chạm để xem";
+    });
+    $("#selectionStatus").textContent = "Mừng Xuân! Chạm bao đã chọn rồi mở thiệp để xem mệnh giá.";
+    return;
+  }
   pendingEnvelopeReveal = null;
   const amounts = [
     ...new Set(
