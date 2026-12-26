@@ -175,7 +175,7 @@ app.post('/api/draw/reward', requireUser, route(async (req, res) => {
   }
   const index = req.body.envelope_index;
   const reward = await store('reward',{user:req.session.user.id,ip,device:deviceId,blessing,tag:Number.isInteger(index) && index >= 0 && index < 6 ? 'INDEX_' + index : envelopeTag});
-  if (reward.error === 'duplicate') return res.status(409).json({message:'Tài khoản hoặc thiết bị này đã nhận lì xì rồi.'});
+  if (reward.error === 'duplicate') return res.status(409).json({message:'Bạn đã nhận lì xì rồi. Đức hẹn bạn năm sau nhé! Chúc bạn năm mới vui vẻ.'});
   if (reward.error === 'empty') return res.status(409).json({message:'Kho lì xì đã hết.'});
   res.json({...reward,code:randomUUID().slice(0,6).toUpperCase()});
 }));
