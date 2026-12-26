@@ -598,10 +598,19 @@ function revealEnvelopes() {
       const chosen = envelope === card;
       envelope.querySelector('.envelope-amount')?.remove();
       envelope.classList.remove('amount-revealed');
+      envelope.classList.toggle('awaiting-reveal', chosen);
       envelope.disabled = !chosen;
       envelope.classList.toggle('is-received', chosen);
       envelope.setAttribute('aria-label', chosen ? 'Mừng Xuân · Chạm để mở thiệp lì xì' : 'Bao lì xì đã có người chọn');
-      if (chosen) $("small", envelope).textContent = "Mừng Xuân · Chạm để xem";
+      envelope.querySelector('.wish-slip-pending')?.remove();
+      if (chosen) {
+        const slip = document.createElement('span');
+        slip.className = 'wish-slip wish-slip-pending';
+        slip.setAttribute('aria-hidden', 'true');
+        slip.textContent = '✿\nMừng Xuân';
+        envelope.append(slip);
+        $("small", envelope).textContent = 'Chạm để mở thiệp';
+      }
     });
     $("#selectionStatus").textContent = "Mừng Xuân! Chạm bao đã chọn rồi mở thiệp để xem mệnh giá.";
     return;
@@ -623,6 +632,8 @@ function revealEnvelopes() {
         ? amounts[referenceIndex++ % amounts.length]
         : null;
     envelope.querySelector('.envelope-amount')?.remove();
+    envelope.querySelector('.wish-slip-pending')?.remove();
+    envelope.classList.remove('awaiting-reveal');
     envelope.disabled = !chosen;
     envelope.classList.toggle('is-received', chosen);
     envelope.setAttribute('aria-label', chosen ? 'Xem lại lì xì đã nhận' : 'Mức thưởng tham khảo');
@@ -1266,7 +1277,7 @@ async function showPayouts({onlyIfOpen = false, submitted = false} = {}) {
         <label><span><i>02</i> Số tài khoản</span><input name="account" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" placeholder="Nhập số tài khoản của bạn"></label>
         <label><span><i>03</i> Tên chủ tài khoản</span><input name="holder" required minlength="2" maxlength="100" placeholder="NGUYEN VAN AN" spellcheck="false" autocapitalize="characters"><small>Tự chuyển thành IN HOA, không dấu.</small></label>
         </fieldset>
-        <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>PNG, JPG, WebP · ảnh gốc tối đa 5 MB. Web tự tối ưu ảnh trước khi gửi, không cắt mất QR.</small></label><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn" hidden><p class="payout-upload-note" role="status"></p></fieldset>
+        <fieldset class="payout-qr-fields" data-method-panel="qr" disabled hidden><label class="payout-upload"><span>Ảnh QR nhận tiền của bạn</span><input type="file" name="qrFile" accept="image/png,image/jpeg,image/webp" required><small>PNG, JPG, WebP · ảnh gốc tối đa 5 MB. Web tự tối ưu ảnh trước khi gửi, không cắt mất QR.</small></label><div class="payout-qr-preview-wrap" hidden><img class="payout-qr-preview" alt="Ảnh QR nhận tiền bạn đã chọn"><button class="payout-qr-remove" type="button" data-remove-qr aria-label="Bỏ ảnh QR đã chọn" title="Bỏ ảnh QR đã chọn">×</button></div><p class="payout-upload-note" role="status"></p></fieldset>
         <p class="payout-hint">Kiểm tra đúng số tài khoản và tên người nhận trước khi gửi.</p>
         <p class="payout-submit-status" role="status" aria-live="polite" hidden></p>
         <button class="primary-button" type="submit">Gửi thông tin nhận lì xì <span aria-hidden="true">→</span></button>
@@ -1283,6 +1294,19 @@ function normalizeAccountHolder(value) {
   return String(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase();
 }
 $('#payoutList').addEventListener('click', event => {
+  const removeQr = event.target.closest('[data-remove-qr]');
+  if (removeQr) {
+    const form = removeQr.closest('.payout-form');
+    form.querySelector('input[name="qrFile"]').value = '';
+    form.qrImage = null;
+    const preview = form.querySelector('.payout-qr-preview');
+    preview.onload = preview.onerror = null;
+    preview.removeAttribute('src');
+    form.querySelector('.payout-qr-preview-wrap').hidden = true;
+    form.querySelector('.payout-upload-note').textContent = 'Đã bỏ ảnh QR. Bạn có thể chọn ảnh khác.';
+    form.querySelector('.payout-submit-status')?.setAttribute('hidden', '');
+    return;
+  }
   const button = event.target.closest('[data-payout-method]');
   if (!button) return;
   const form = button.closest('.payout-form');
@@ -1334,9 +1358,11 @@ $('#payoutList').addEventListener('change', async event => {
   if (input.name !== 'qrFile') return;
   const form = input.closest('.payout-form');
   const preview = form.querySelector('.payout-qr-preview');
+  const previewWrap = form.querySelector('.payout-qr-preview-wrap');
   const note = form.querySelector('.payout-upload-note');
   form.qrImage = null;
-  preview.hidden = true;
+  preview.onload = preview.onerror = null;
+  previewWrap.hidden = true;
   preview.removeAttribute('src');
   const file = input.files[0];
   if (!file) { note.textContent = ''; return; }
@@ -1345,8 +1371,8 @@ $('#payoutList').addEventListener('change', async event => {
   try {
     const data = await optimizeQrUpload(file);
     if (input.files[0] !== file) return;
-    preview.onload = () => { if (input.files[0] === file) { form.qrImage = data; preview.hidden = false; note.textContent = file.size > 1024 * 1024 ? 'Đã tối ưu ảnh. Kiểm tra QR vẫn rõ nét rồi bấm gửi nhé.' : 'Kiểm tra đúng QR nhận tiền của bạn trước khi gửi nhé.'; } };
-    preview.onerror = () => { if (input.files[0] === file) { form.qrImage = null; note.textContent = 'Ảnh không hợp lệ. Bạn chọn ảnh QR khác nhé.'; payoutFeedback(form,note.textContent); } };
+    preview.onload = () => { if (input.files[0] === file) { form.qrImage = data; previewWrap.hidden = false; note.textContent = file.size > 1024 * 1024 ? 'Đã tối ưu ảnh. Kiểm tra QR vẫn rõ nét rồi bấm gửi nhé.' : 'Kiểm tra đúng QR nhận tiền của bạn trước khi gửi nhé.'; } };
+    preview.onerror = () => { if (input.files[0] === file) { form.qrImage = null; input.value = ''; note.textContent = 'Ảnh không hợp lệ. Bạn chọn ảnh QR khác nhé.'; payoutFeedback(form,note.textContent); } };
     preview.src = data;
   } catch (error) {
     if (input.files[0] !== file) return;

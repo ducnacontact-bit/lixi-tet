@@ -296,6 +296,9 @@ body:has(#blessingGate[open]) { overflow:hidden; }
   background:linear-gradient(#fff8e8aa,#fff8e888),var(--mai) center/100% 100%;
   border:1px solid #e8bd69; border-radius:7px; box-shadow:inset 0 0 0 5px #fff4d7,inset 0 0 0 6px #d49a43;
 }
+#envelopeGrid button.awaiting-reveal { overflow:visible; z-index:3; }
+#envelopeGrid .wish-slip-pending { transform:translateY(-94%); clip-path:inset(0 0 6%); }
+#envelopeGrid:has(.awaiting-reveal) { margin-top:clamp(105px,10vw,150px); }
 .fortune-tube .drawn-stick {
   top:0; left:calc(50% - 7px); z-index:5; width:14px; height:64px;
   border:1px solid #a15b1e; border-radius:4px; color:#91231c; font:11px Georgia;
@@ -490,6 +493,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 }
 @media(max-width:560px) {
   #envelopeGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px 12px; padding:12px 4px; max-width:428px; }
+  #envelopeGrid:has(.awaiting-reveal) { margin-top:90px; row-gap:95px; }
   #envelopeGrid button { max-width:132px; aspect-ratio:2/3; }
   #envelopeGrid button::after { width:32%; height:auto; }
   #envelopeGrid button b { top:51%; font-size:22cqw; }
@@ -1172,7 +1176,11 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .payout-upload input::file-selector-button { padding:8px 10px; margin-right:8px; border:0; border-radius:6px; background:#f2e3cc; color:#802637; font:inherit; cursor:pointer; }
 .payout-form .payout-upload small,.payout-upload-note { font-size:11px; color:#9b8162; line-height:1.7; }
 .payout-qr-preview { display:block; max-width:min(100%,240px); max-height:300px; object-fit:contain; justify-self:center; border:1px solid #ead9be; border-radius:10px; background:#fff; }
-.payout-qr-preview[hidden] { display:none; }
+.payout-qr-preview-wrap { position:relative; width:fit-content; max-width:100%; justify-self:center; }
+.payout-qr-preview-wrap[hidden] { display:none; }
+.payout-qr-remove { position:absolute; top:7px; right:7px; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid #e8cdb8; border-radius:50%; background:#fffaf4; color:#842336; box-shadow:0 2px 8px #30101733; font:600 22px/1 Arial,sans-serif; cursor:pointer; }
+.payout-qr-remove:hover { background:#842336; color:#fffaf4; }
+.payout-qr-remove:focus-visible { outline:2px solid #842336; outline-offset:2px; }
 .payout-upload-note { margin:0; }
 .payout-form .payout-submit-status { margin:0; padding:12px 14px; border:1px solid #e8bcb3; border-radius:10px; background:#fff0eb; color:#962f3b; font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
 .payout-form .payout-submit-status[hidden] { display:none; }
