@@ -287,21 +287,21 @@ async function revealPiece(host) {
   const frames = [
     { transform: "translateY(0)", clipPath: "inset(0 0 100%)", offset: 0 },
     {
-      transform: "translateY(-100%)",
-      clipPath: "inset(0)",
-      offset: 0.65,
-      easing: "ease-out",
+      transform: "translateY(-36%)",
+      clipPath: "inset(0 0 64%)",
+      offset: 0.42,
     },
-    { transform: "translateY(-94%)", clipPath: "inset(0 0 6%)", offset: 0.76 },
+    { transform: "translateY(-94%)", clipPath: "inset(0 0 6%)", offset: 0.92 },
     { transform: "translateY(-94%)", clipPath: "inset(0 0 6%)" },
   ];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const motion = piece.animate(
     reduced ? [{ ...frames.at(-1), offset: 0 }, frames.at(-1)] : frames,
     {
-      // Let the envelope build suspense with a longer shake before the wish slip rises.
-      duration: reduced ? 120 : 460,
+      // Let the envelope shake first, then lift the wish slip at a steady pace.
+      duration: reduced ? 120 : 950,
       delay: !reduced ? 1180 : 0,
+      easing: "ease-in-out",
       fill: "both",
     },
   );
