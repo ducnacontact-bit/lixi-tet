@@ -712,8 +712,8 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   box-shadow:inset 0 0 0 6px #fffbf280,inset 0 0 0 7px #bc833947,0 24px 70px #36081244;
 }
 #resultModal.reward-result .result-modal {
-  width:min(90%, 410px);
-  padding:26px 23px 20px;
+  width:min(84%, 340px);
+  padding:20px 18px 17px;
   isolation:isolate;
   background:radial-gradient(ellipse at center,#fffdf7 32%,#fcf3e2 100%);
   border:1px solid #d6c3a4; border-radius:16px;
@@ -721,7 +721,10 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   animation:none;
 }
 
-#resultModal.reward-result .result-modal.peeling { overflow:hidden; border-radius:6px; }
+#resultModal.reward-result .result-modal.peeling {
+  height:min(470px, calc(100dvh - 64px));
+  overflow:hidden; border-radius:6px;
+}
 #resultModal.reward-result .result-modal.peeling:has(.is-dragging,.is-peeled) {
   overflow:clip; overflow-clip-margin:32px;
 }
@@ -747,7 +750,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   content:''; position:absolute; pointer-events:none;
 }
 .paper-front::before {
-  inset:26px 22px; border:1px solid #eec98c80; border-radius:14px;
+  inset:18px 16px; border:1px solid #eec98c80; border-radius:14px;
   box-shadow:inset 0 0 0 5px #712333, inset 0 0 0 6px #dfb67840;
 }
 .paper-front::after {
@@ -759,11 +762,11 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   color:#ffe6b0; opacity:var(--copy-opacity); text-shadow:0 1px 2px #41091755;
 }
 .paper-peel-seal {
-  width:clamp(52px,8vw,68px); aspect-ratio:6/7;
+  width:clamp(44px,7vw,56px); aspect-ratio:6/7;
   background:url('images/dinh-mui-2027.svg') center/contain no-repeat;
 }
 .paper-peel-copy h3 {
-  margin:18px 0 0; color:inherit; font:500 clamp(32px,9vw,49px)/1.28 var(--display-vi,Georgia,serif);
+  margin:14px 0 0; color:inherit; font:500 clamp(28px,6vw,38px)/1.28 var(--display-vi,Georgia,serif);
 }
 .paper-peel-copy p { margin:10px 0; font:italic clamp(15px,4vw,18px) Georgia,serif; }
 .paper-peel-copy small { position:absolute; bottom:12%; color:#f3d7a7; font-size:11px; letter-spacing:.04em; }
@@ -782,7 +785,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   filter:drop-shadow(7px 3px 9px #30081166) drop-shadow(-3px -2px 4px #30081144);
 }
 .paper-peel-handle {
-  position:absolute; bottom:0; right:0; width:88px; height:88px; border:0;
+  position:absolute; bottom:0; right:0; width:70px; height:70px; border:0;
   background:transparent; touch-action:none; cursor:grab; transition:none;
 }
 .is-dragging .paper-peel-handle { cursor:grabbing; }
@@ -799,16 +802,16 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   mask-image:radial-gradient(ellipse 60% 56% at bottom right,#000 15%,transparent 98%);
 }
 .reward-result .modal-flower {
-  width:44px; height:44px; margin:0 auto 14px; border-radius:50%;
+  width:36px; height:36px; margin:0 auto 8px; border-radius:50%;
   background:#802637 url('images/mui-seal.svg?v=3') center/78% no-repeat;
   font-size:0;
 }
 .reward-result .modal-close { z-index:30; width:42px; height:42px; top:10px; right:10px; font-size:22px; }
-.reward-result .eyebrow { margin:0; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#846443; }
-.reward-result .modal-amount { font:500 clamp(32px,10vw,54px)/1.25 var(--display-vi); color:#821f2e; margin:12px 0 4px; }
-.reward-result .modal-title { font:italic 400 clamp(21px,5vw,25px)/1.4 var(--display-vi); margin:0; }
+.reward-result .eyebrow { margin:0; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#846443; }
+.reward-result .modal-amount { font:500 clamp(30px,9vw,46px)/1.2 var(--display-vi); color:#821f2e; margin:8px 0 2px; }
+.reward-result .modal-title { font:italic 400 clamp(19px,4.8vw,23px)/1.35 var(--display-vi); margin:0; }
 .recipient-wish {
-  position:relative; margin:21px 6px 20px; padding:16px 24px 17px;
+  position:relative; margin:14px 4px 12px; padding:12px 16px;
   background:linear-gradient(90deg,#ede0c9,#faf2e2 4%,#fffbf1 32% 68%,#faf2e2 96%,#ede0c9);
   border-block:1px solid #dec8a480;
 }
@@ -821,30 +824,30 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .recipient-wish::before { left:-5px; }
 .recipient-wish::after { right:-5px; transform:scaleX(-1); }
 .recipient-wish strong {
-  display:block; color:#862e37; font-size:13px; font-weight:600; line-height:1.5;
+  display:block; color:#862e37; font-size:12px; font-weight:600; line-height:1.5;
   text-wrap:balance;
 }
 .recipient-wish strong::after {
-  content:""; display:block; width:86px; height:6px; margin:8px auto 7px;
+  content:""; display:block; width:86px; height:6px; margin:6px auto 5px;
   background:
     radial-gradient(circle,#bc9251 2px,transparent 2.5px),
     linear-gradient(90deg,transparent,#d3b37b 40%,transparent 40% 60%,#d3b37b 60%,transparent) center/100% 1px no-repeat;
 }
 .recipient-wish .modal-message {
   margin:0 auto; max-width:35ch; color:#543831; text-wrap:balance;
-  font:500 16px/1.6 var(--display-vi);
+  font:500 15px/1.5 var(--display-vi);
 }
 .gift-code { margin:0; color:#78574a; font-size:12px; }
 .gift-code b { letter-spacing:.15em; margin-left:6px; color:#892536; }
 #shareNote { color:#713837; font-size:13px; line-height:1.6; }
-.share-label { margin:18px 0 0; font-size:12px; font-weight:600; color:#765448; }
-.reward-result .modal-actions { display:grid; grid-template-columns:1fr 1.15fr; margin-top:10px; gap:8px; }
+.share-label { margin:12px 0 0; font-size:12px; font-weight:600; color:#765448; }
+.reward-result .modal-actions { display:grid; grid-template-columns:1fr 1.15fr; margin-top:8px; gap:7px; }
 .reward-result #downloadResult { grid-column:1/-1; }
 #shareStory { color:#802637; background:#faecd8; border:1px solid #e3c8a2; }
 #shareStory:hover { background:#f5ddbd; }
 .reward-result .modal-actions button, .shared-gift a {
-  display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:46px;
-  padding:10px; border-radius:12px; font:600 13px 'Be Vietnam Pro',sans-serif; cursor:pointer;
+  display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:40px;
+  padding:8px; border-radius:12px; font:600 12px 'Be Vietnam Pro',sans-serif; cursor:pointer;
 }
 #shareFacebook { background:#802637; color:white; border:0; }
 #shareFacebook:hover { background:#641a28; }
@@ -854,11 +857,12 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .shared-gift h1 { font: bold 30px/1.35 Georgia,serif; }
 .shared-gift a { background:#861e2b; color:white; text-decoration:none; padding:0 22px; }
 @media(max-width:480px) {
-  #resultModal.reward-result .result-modal { padding:22px 14px 16px; }
+  #resultModal.reward-result .result-modal { padding:18px 13px 16px; }
+  #resultModal.reward-result .result-modal.peeling { height:min(450px, calc(100dvh - 64px)); }
   .reward-result .modal-actions button { padding:8px 4px; font-size:12px; }
-  .reward-result .modal-flower { width:44px; height:44px; margin-bottom:12px; }
-  .recipient-wish { margin:18px 5px; padding:14px 16px; }
-  .recipient-wish .modal-message { font-size:15px; }
+  .reward-result .modal-flower { width:36px; height:36px; margin-bottom:8px; }
+  .recipient-wish { margin:14px 2px 12px; padding:12px 13px; }
+  .recipient-wish .modal-message { font-size:14px; }
 }
 
 @media(max-width:360px) { .reward-result .modal-actions { grid-template-columns:1fr; } }
