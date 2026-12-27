@@ -941,15 +941,43 @@ function storyCanvas() {
   ctx.fillRect(0, 0, 1080, 1920);
   ctx.textAlign = "center";
   ctx.fillStyle = "#f5d391";
-  ctx.font = "bold 40px Georgia";
-  ctx.fillText("ĐINH MÙI 2027", 540, 350);
-  const card = resultCanvas();
-  const scale = Math.min(1020 / card.width, 1050 / card.height);
-  const w = card.width * scale;
-  const h = card.height * scale;
-  ctx.drawImage(card, (1080 - w) / 2, (1920 - h) / 2, w, h);
-  ctx.font = "italic 46px Georgia";
-  ctx.fillText("Gieo lành, đón lộc.", 540, 1570);
+  ctx.strokeStyle = '#d6b778';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(64, 164, 952, 1592);
+  ctx.font = '36px Arial';
+  ctx.fillText('ĐINH MÙI · 2027', 540, 290);
+  ctx.font = 'italic 66px Georgia';
+  ctx.fillText('Một chút lộc đầu năm', 540, 410, 880);
+  ctx.fillStyle = '#fff7e7';
+  ctx.beginPath();
+  ctx.roundRect(100, 540, 880, 850, 32);
+  ctx.fill();
+  ctx.fillStyle = '#986c3c';
+  ctx.font = '32px Arial';
+  ctx.fillText('LÌ XÌ GỬI ĐẾN BẠN', 540, 650);
+  ctx.fillStyle = '#802637';
+  ctx.font = 'bold 116px Georgia';
+  ctx.fillText(rewardShare ? money(rewardShare.amount) : 'Lộc đầu xuân', 540, 830, 760);
+  ctx.font = 'italic 48px Georgia';
+  ctx.fillText(rewardShare?.title || 'Lời chúc dành cho bạn', 540, 930, 750);
+  ctx.strokeStyle = '#d6b778';
+  ctx.beginPath(); ctx.moveTo(390, 995); ctx.lineTo(690, 995); ctx.stroke();
+  ctx.fillStyle = '#62473d';
+  ctx.font = '36px Arial';
+  const lines = [];
+  for (const word of (rewardShare?.message || latestResult).split(/\s+/)) {
+    const next = [lines.at(-1), word].filter(Boolean).join(' ');
+    if (!lines.length || ctx.measureText(next).width > 700) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  const visible = lines.slice(0, 5);
+  if (lines.length > 5) visible[4] += '…';
+  visible.forEach((line, i) => ctx.fillText(line, 540, 1080 + i * 52, 720));
+  ctx.fillStyle = '#f5d391';
+  ctx.font = 'italic 48px Georgia';
+  ctx.fillText('Gieo lành, đón lộc.', 540, 1545);
+  ctx.font = '28px Arial';
+  ctx.fillText('LỘC ĐẦU XUÂN', 540, 1650);
   return canvas;
 }
 
@@ -973,10 +1001,10 @@ function previewStory() {
     "Tin Facebook" + (testShare ? " · Bản thử" : "");
   $("#previewImage").replaceChildren(canvas);
   $("#previewHelp").textContent =
-    "Ảnh sẽ được tải xuống. Trong Facebook, chọn Tạo tin → Tạo tin ảnh.";
+    "Trên máy tính: tải ảnh, mở Facebook rồi chọn ảnh vừa tải để đăng Tin.";
   const save = () => saveCard(canvas, "tin-loc-dau-xuan.png");
   $("#savePreview").onclick = save;
-  $("#sendPreview").textContent = "Tải ảnh và tạo Tin ↗";
+  $("#sendPreview").textContent = "Tải ảnh và mở Facebook ↗";
   $("#sendPreview").onclick = () => {
     save();
     window.open(
@@ -1009,6 +1037,9 @@ function previewStory() {
       native.disabled = false;
     }
   };
+  native.textContent = 'Chia sẻ lên Tin';
+  $('#sendPreview').hidden = !native.hidden;
+  if (!native.hidden) $('#previewHelp').textContent = 'Bấm chia sẻ, chọn Facebook và mục Tin nếu ứng dụng hỗ trợ. Bạn xác nhận đăng trong Facebook.';
   dialog.showModal();
 }
 
