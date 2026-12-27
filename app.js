@@ -928,86 +928,82 @@ function resultCanvas() {
   return canvas;
 }
 
-function storyCanvas() {
-  const canvas = document.createElement("canvas");
+async function storyCanvas() {
+  const canvas = document.createElement('canvas');
   canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext("2d");
-  const paper = ctx.createLinearGradient(0, 0, 0, 1920);
-  paper.addColorStop(0, "#ef301d");
-  paper.addColorStop(0.5, "#bc0015");
-  paper.addColorStop(1, "#960419");
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, 1080, 1920);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f5d391";
-  const gold = '#ffe2a1';
-  function line(label, y, font, color = gold) {
+  canvas.height = 1440;
+  const ctx = canvas.getContext('2d');
+  const read = (selector, fallback) => $('#modalContent ' + selector)?.textContent.trim() || fallback;
+  const heading = read('.eyebrow', 'Phong bao Lộc · Đinh Mùi 2027');
+  const greeting = read('.recipient-wish strong', 'Đức gửi tặng ' + recipient);
+  const wish = read('.modal-message', rewardShare.message || latestResult);
+  const load = async path => {
+    const image = new Image();
+    image.src = appPath('/images/' + path);
+    await image.decode();
+    return image;
+  };
+  const [mai, seal] = await Promise.allSettled([
+    load('bo-background-li-xi-tet/02-envelope-background.png'),
+    load('mui-seal.svg?v=3')
+  ]);
+  ctx.fillStyle = '#fff9ed';
+  ctx.fillRect(0, 0, 1080, 1440);
+  if (mai.status === 'fulfilled') {
+    ctx.globalAlpha = .28;
+    ctx.drawImage(mai.value, 0, 0, 1080, 1440);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = 'center';
+  function line(label, y, font, color = '#8a2032', width = 900) {
     ctx.fillStyle = color;
     ctx.font = font;
-    ctx.fillText(label, 540, y, 860);
+    ctx.fillText(label, 540, y, width);
   }
-  function flower(x, y, radius) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = '#ffb04d';
-    for (let i = 0; i < 5; i++) {
-      ctx.rotate(Math.PI * 2 / 5);
-      ctx.beginPath();
-      ctx.ellipse(0, -radius * .57, radius * .39, radius * .53, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = gold;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * .28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.strokeStyle = '#ffce78';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#dabe8a';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, 1024, 1384);
+  ctx.fillStyle = '#802637';
   ctx.beginPath();
-  ctx.roundRect(38, 40, 1004, 1840, 44);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.quadraticCurveTo(540, 385, 1080, 0);
-  ctx.stroke();
-  flower(540, 195, 34);
-  line('ĐINH MÙI  ·  2027', 319, 'bold 47px Arial');
-  line('Lộc Đầu Xuân', 498, 'bold 126px "Times New Roman", serif');
-  line('────  ✧  ────', 568, '38px Georgia');
-  ctx.fillStyle = '#fff1d8';
-  ctx.beginPath();
-  ctx.roundRect(64, 628, 952, 860, 56);
+  ctx.arc(540, 152, 69, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#e0a04b';
-  ctx.beginPath();
-  ctx.roundRect(83, 647, 914, 822, 43);
-  ctx.stroke();
-  line('LÌ XÌ CỦA TÔI', 765, 'bold 48px Arial', '#872a14');
-  line(rewardShare ? money(rewardShare.amount) : 'Lộc xuân', 958, 'bold 168px "Times New Roman", serif', '#bb091a');
-  line(rewardShare?.title || 'Vạn sự như ý', 1090, 'italic bold 78px "Times New Roman", serif', '#a20f21');
-  flower(540, 1160, 20);
-  ctx.fillStyle = '#d49b50';
-  ctx.fillRect(335, 1159, 165, 3);
-  ctx.fillRect(580, 1159, 165, 3);
-  const words = (rewardShare?.message || latestResult).trim().split(/\s+/);
+  if (seal.status === 'fulfilled') ctx.drawImage(seal.value, 487, 99, 106, 106);
+  else line('✦', 172, '60px Georgia', '#ffe2aa');
+  line(heading.toUpperCase(), 300, 'bold 36px Arial', '#89633e');
+  line(money(rewardShare.amount), 510, 'bold 172px Georgia');
+  line(rewardShare.title, 627, 'italic 76px Georgia');
+  ctx.fillStyle = '#fff6e6';
+  ctx.fillRect(79, 714, 922, 433);
+  ctx.strokeRect(79, 714, 922, 433);
+  for (const x of [68, 980]) {
+    const roll = ctx.createLinearGradient(x, 0, x + 32, 0);
+    roll.addColorStop(0, '#ead2a8');
+    roll.addColorStop(.5, '#fff9eb');
+    roll.addColorStop(1, '#e4c89c');
+    ctx.fillStyle = roll;
+    ctx.beginPath();
+    ctx.roundRect(x, 706, 32, 449, 10);
+    ctx.fill();
+    ctx.stroke();
+  }
+  line(greeting, 802, 'bold 39px Arial', '#942536', 810);
+  line('─  ✦  ─', 866, '32px Georgia', '#bb8641');
+  const words = wish.split(/\s+/);
   let lines;
-  let size = 54;
+  let size = 53;
   do {
     lines = [];
-    ctx.font = size + 'px Arial';
+    ctx.font = size + 'px Georgia';
     for (const word of words) {
       const next = [lines.at(-1), word].filter(Boolean).join(' ');
-      if (!lines.length || ctx.measureText(next).width > 740) lines.push(word);
-      else lines[lines.length-1] = next;
+      if (!lines.length || ctx.measureText(next).width > 795) lines.push(word);
+      else lines[lines.length - 1] = next;
     }
-    if (lines.length * size * 1.38 <= 230 || size <= 20) break;
+    if (lines.length * size * 1.35 <= 228 || size <= 18) break;
     size -= 2;
   } while (true);
-  lines.forEach((phrase,i) => line(phrase, 1315 + (i-(lines.length-1)/2)*size*1.38, ctx.font, '#573932'));
-  flower(540, 1490, 52);
-  line('Gieo lành, đón lộc.', 1710, 'italic 66px "Times New Roman", serif');
+  lines.forEach((phrase, i) => line(phrase, 1010 + (i - (lines.length - 1)/2) * size * 1.35, ctx.font, '#573932', 800));
+  line('An khang · Thịnh vượng', 1300, 'italic 52px Georgia');
   return canvas;
 }
 
@@ -1024,23 +1020,24 @@ function downloadResult() {
 
 const testShare = new URLSearchParams(location.search).has("test-share");
 
-function previewTikTok() {
+async function previewGift(platform) {
   const dialog = $("#desktopShare");
   dialog.classList.add('tikTokPreview');
   dialog.addEventListener('close', () => dialog.classList.remove('tikTokPreview'), {once:true});
-  const canvas = storyCanvas();
+  const canvas = await storyCanvas();
+  if ($('#resultModal').hidden || dialog.open) return;
   $("#previewTitle").textContent =
-    "Chia sẻ lên TikTok" + (testShare ? " · Bản thử" : "");
+    "Chia sẻ lên " + platform + (testShare ? " · Bản thử" : "");
   $("#previewImage").replaceChildren(canvas);
   $("#previewHelp").textContent =
-    "Lưu ảnh rồi chọn ảnh trong ứng dụng TikTok để đăng.";
+    "Lưu ảnh rồi chọn ảnh trong ứng dụng " + platform + " để đăng.";
   const save = () => saveCard(canvas, "tin-loc-dau-xuan.png");
   $("#savePreview").onclick = save;
-  $("#sendPreview").textContent = "Tải ảnh và mở TikTok ↗";
+  $("#sendPreview").textContent = "Tải ảnh và mở " + platform + " ↗";
   $("#sendPreview").onclick = () => {
     save();
     window.open(
-      "https://www.tiktok.com/",
+      platform === 'Facebook' ? 'https://www.facebook.com/' : 'https://www.tiktok.com/',
       "_blank",
       "noopener,noreferrer",
     );
@@ -1064,49 +1061,22 @@ function previewTikTok() {
     } catch (error) {
       if (error.name !== "AbortError")
         $("#previewHelp").textContent =
-          "Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên TikTok.";
+          "Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên " + platform + ".";
     } finally {
       native.disabled = false;
     }
   };
   native.textContent = 'Chia sẻ ảnh';
   $('#sendPreview').hidden = !native.hidden;
-  if (!native.hidden) $('#previewHelp').textContent = 'Bấm chia sẻ, chọn TikTok nếu có trong danh sách. Bạn xác nhận đăng trong TikTok.';
+  if (!native.hidden) $('#previewHelp').textContent = 'Chọn ' + platform + ' trong danh sách ứng dụng rồi xác nhận đăng.';
   dialog.showModal();
 }
 
-function sharePost() {
-  if (!rewardShare) return;
-  const page = new URL(
-    appPath("/share/reward/" + rewardShare.id),
-    shareOrigin || location.origin,
-  );
-  const note = $("#shareNote");
-  if (
-    /^(localhost$|127\.|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(
-      page.hostname,
-    ) ||
-    page.hostname.endsWith(".local")
-  ) {
-    const preview = document.createElement("a");
-    preview.href = page.href;
-    preview.target = "_blank";
-    preview.rel = "noopener";
-    preview.textContent = "Xem trước thiệp";
-    note.replaceChildren(
-      "Facebook cần liên kết công khai để chia sẻ. ",
-      preview,
-    );
-    note.hidden = false;
-    return;
-  }
-  const share = new URL("https://www.facebook.com/sharer/sharer.php");
-  share.searchParams.set("u", page.href);
-  window.open(share.href, "_blank", "noopener,noreferrer,width=680,height=640");
+for (const platform of ['Facebook', 'TikTok']) {
+  $('#share' + platform).addEventListener('click', () => {
+    previewGift(platform).catch(() => toast('Chưa tạo được ảnh. Bạn thử lại nhé.'));
+  });
 }
-
-$("#shareTikTok").addEventListener("click", previewTikTok);
-$("#shareFacebook").addEventListener("click", sharePost);
 if (testShare) {
   const sample = {
     id: "sample",
