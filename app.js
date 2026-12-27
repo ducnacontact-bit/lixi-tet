@@ -937,20 +937,42 @@ async function storyCanvas() {
   const heading = read('.eyebrow', 'Phong bao Lộc · Đinh Mùi 2027');
   const greeting = read('.recipient-wish strong', 'Đức gửi tặng ' + recipient);
   const wish = read('.modal-message', rewardShare.message || latestResult);
+  const mai = new Image();
+  mai.src = appPath('/images/bo-background-li-xi-tet/02-envelope-background.png');
   const seal = new Image();
   seal.src = appPath('/images/mui-seal.svg?v=3');
-  const sealReady = await seal.decode().then(() => true, () => false);
+  const [maiReady, sealReady] = await Promise.all([
+    mai.decode().then(() => true, () => false),
+    seal.decode().then(() => true, () => false),
+    document.fonts.ready,
+  ]);
 
-  const background = ctx.createLinearGradient(0, 0, 0, 1440);
-  background.addColorStop(0, '#fffaf0');
-  background.addColorStop(1, '#f5e8cd');
-  ctx.fillStyle = background;
+  // Keep the downloaded card visually in step with the reward result modal.
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 1080, 1440, 48);
+  ctx.clip();
+  const paper = ctx.createRadialGradient(540, 620, 180, 540, 700, 1000);
+  paper.addColorStop(0, '#fffdf7');
+  paper.addColorStop(1, '#fcf3e2');
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1080, 1440);
-  const cover = ctx.createLinearGradient(0, 0, 1080, 440);
-  cover.addColorStop(0, '#651b2b');
-  cover.addColorStop(1, '#932d3b');
-  ctx.fillStyle = cover;
-  ctx.fillRect(0, 0, 1080, 448);
+  if (maiReady) {
+    const imageWidth = 1566;
+    const imageHeight = imageWidth * mai.naturalHeight / mai.naturalWidth;
+    ctx.globalAlpha = .25;
+    ctx.drawImage(mai, 0, 0, imageWidth, imageHeight);
+    ctx.drawImage(mai, 1080 - imageWidth, 1440 - imageHeight, imageWidth, imageHeight);
+    ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = '#d6c3a4';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(10, 10, 1060, 1420);
+  ctx.strokeStyle = '#fffaf0';
+  ctx.lineWidth = 15;
+  ctx.strokeRect(24, 24, 1032, 1392);
+  ctx.strokeStyle = '#d6c3a466';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(33, 33, 1014, 1374);
 
   ctx.textAlign = 'center';
   function line(label, y, font, color = '#8a2032', width = 900) {
@@ -958,64 +980,72 @@ async function storyCanvas() {
     ctx.font = font;
     ctx.fillText(label, 540, y, width);
   }
-  ctx.strokeStyle = '#cda665';
+  ctx.fillStyle = '#802637';
+  ctx.beginPath();
+  ctx.arc(540, 133, 58, 0, Math.PI * 2);
+  ctx.fill();
+  if (sealReady) ctx.drawImage(seal, 494, 87, 92, 92);
+  else line('✦', 153, '56px Georgia', '#f8dfa6');
+  line(heading.toUpperCase(), 270, '700 31px "Be Vietnam Pro", Arial, sans-serif', '#846443', 880);
+  line(money(rewardShare.amount), 430, '500 153px "Noto Serif", Georgia, serif', '#821f2e', 890);
+  line(rewardShare.title, 525, 'italic 500 70px "Noto Serif", Georgia, serif', '#7c1a29', 900);
+
+  const scroll = ctx.createLinearGradient(76, 0, 1004, 0);
+  scroll.addColorStop(0, '#ede0c9');
+  scroll.addColorStop(.05, '#faf2e2');
+  scroll.addColorStop(.32, '#fffbf1');
+  scroll.addColorStop(.68, '#fffbf1');
+  scroll.addColorStop(.95, '#faf2e2');
+  scroll.addColorStop(1, '#ede0c9');
+  ctx.fillStyle = scroll;
+  ctx.fillRect(78, 604, 924, 470);
+  ctx.strokeStyle = '#dec8a480';
   ctx.lineWidth = 3;
-  ctx.strokeRect(22, 22, 1036, 1396);
-  ctx.strokeStyle = '#dbba80';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(43, 43, 994, 1354);
-  ctx.fillStyle = '#7b2432';
   ctx.beginPath();
-  ctx.arc(540, 126, 69, 0, Math.PI * 2);
-  ctx.fill();
-  if (sealReady) ctx.drawImage(seal, 491, 77, 98, 98);
-  else line('✦', 148, '60px Georgia', '#f8dfa6');
-  line('LỘC ĐẦU XUÂN', 264, 'bold 66px Georgia', '#fff0cf');
-  line('ĐINH MÙI · 2027', 335, 'bold 30px Arial', '#ecd09c');
-
-  ctx.fillStyle = '#fffaf0';
-  ctx.shadowColor = '#5e261f2e';
-  ctx.shadowBlur = 36;
-  ctx.shadowOffsetY = 14;
-  ctx.beginPath();
-  ctx.roundRect(72, 402, 936, 422, 24);
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  ctx.shadowOffsetY = 0;
-  ctx.strokeStyle = '#d9ba86';
+  ctx.moveTo(78, 604);
+  ctx.lineTo(1002, 604);
+  ctx.moveTo(78, 1074);
+  ctx.lineTo(1002, 1074);
   ctx.stroke();
-  line(heading.toUpperCase(), 492, 'bold 30px Arial', '#966a45', 840);
-  line(money(rewardShare.amount), 661, 'bold 165px Georgia', '#862839', 840);
-  line(rewardShare.title, 753, 'italic 65px Georgia', '#78283a', 830);
-
-  ctx.strokeStyle = '#d8b785';
+  for (const x of [66, 985]) {
+    const roller = ctx.createLinearGradient(x, 0, x + 28, 0);
+    roller.addColorStop(0, '#e5d0aa');
+    roller.addColorStop(.5, '#fff9ea');
+    roller.addColorStop(1, '#e5d0aa');
+    ctx.fillStyle = roller;
+    ctx.beginPath();
+    ctx.roundRect(x, 599, 28, 480, 12);
+    ctx.fill();
+    ctx.strokeStyle = '#d4ba8c99';
+    ctx.stroke();
+  }
+  line(greeting, 693, '600 38px "Be Vietnam Pro", Arial, sans-serif', '#862e37', 830);
+  ctx.strokeStyle = '#d3b37b';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(220, 894);
-  ctx.lineTo(492, 894);
-  ctx.moveTo(588, 894);
-  ctx.lineTo(860, 894);
+  ctx.moveTo(420, 742);
+  ctx.lineTo(508, 742);
+  ctx.moveTo(572, 742);
+  ctx.lineTo(660, 742);
   ctx.stroke();
-  line('✦', 906, '40px Georgia', '#b78347');
-  line(greeting, 993, 'bold 41px Arial', '#862839', 880);
+  line('✦', 753, '30px Georgia', '#bc9251');
 
   const words = wish.split(/\s+/);
   let lines;
-  let size = 54;
+  let size = 52;
   do {
     lines = [];
-    ctx.font = size + 'px Georgia';
+    ctx.font = '500 ' + size + 'px "Noto Serif", Georgia, serif';
     for (const word of words) {
       const next = [lines.at(-1), word].filter(Boolean).join(' ');
-      if (!lines.length || ctx.measureText(next).width > 795) lines.push(word);
+      if (!lines.length || ctx.measureText(next).width > 790) lines.push(word);
       else lines[lines.length - 1] = next;
     }
-    if (lines.length * size * 1.4 <= 235 || size <= 22) break;
+    if (lines.length * size * 1.5 <= 220 || size <= 22) break;
     size -= 2;
   } while (true);
-  lines.forEach((phrase, i) => line(phrase, 1128 + (i - (lines.length - 1)/2) * size * 1.4, ctx.font, '#503d36', 810));
-  line('An khang · Thịnh vượng', 1322, 'italic 47px Georgia', '#8b5b41');
+  lines.forEach((phrase, i) => line(phrase, 892 + (i - (lines.length - 1)/2) * size * 1.5, ctx.font, '#543831', 790));
+  line('An khang · Thịnh vượng', 1270, 'italic 500 49px "Noto Serif", Georgia, serif', '#8b5b41');
   return canvas;
 }
 
