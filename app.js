@@ -549,8 +549,10 @@ function setupRewardPaperPeel() {
     if (!dragging || removed || event.pointerId !== pointerId) return;
     if (Math.hypot(startX-event.clientX, startY-event.clientY) > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const x = Math.min(rect.width-30, event.clientX-rect.left-grabX);
-    const y = Math.min(rect.height-4, event.clientY-rect.top-grabY);
+    const x = Math.max(-rect.width * .35, Math.min(rect.width-30, event.clientX-rect.left-grabX));
+    // Keep the folded corner inside a stable diagonal even if a finger leaves the card.
+    const minY = Math.max(0, rect.height - 2 * (rect.width - x));
+    const y = Math.max(minY, Math.min(rect.height-4, event.clientY-rect.top-grabY));
     const next = Math.min(.95, Math.max(0,(rect.width-30-x + (rect.height-30-y)*.32)/(2*(rect.width-30))));
     setProgress(next, x, y, true);
   };
