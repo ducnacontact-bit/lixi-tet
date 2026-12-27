@@ -1330,14 +1330,6 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   font-weight:700; white-space:normal; text-wrap:balance;
 }
 
-#desktopShare:has(#previewImage canvas[height="1440"]) {
-  width:min(420px,94vw); padding:24px 20px; border-radius:24px;
-  background:#fffaf2; box-shadow:0 24px 80px #27051255;
-}
-#desktopShare #previewImage canvas[height="1440"] {
-  display:block; margin:auto; width:auto; max-width:100%; max-height:52dvh;
-  border-radius:14px; box-shadow:0 10px 25px #52122430;
-}
 #desktopShare #previewHelp { max-width:34ch; margin:18px auto; font-size:13px; color:#684b43; }
 #desktopShare .preview-actions button { border-radius:12px; min-height:44px; padding:10px 14px; font-size:13px; }
 #desktopShare .preview-actions button[hidden] { display:none; }
@@ -1346,8 +1338,9 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
 .reward-result .modal-actions :is(#shareFacebook,#shareTikTok) { padding-inline:4px; font-size:clamp(11px,3vw,12px); }
 @media(max-width:360px){.reward-result .modal-actions { grid-template-columns:1fr; }}
 
-#desktopShare.tikTokPreview:has(canvas) {
-  width:min(84vw,340px); box-sizing:border-box; max-height:min(500px,calc(100dvh - 32px));
+#desktopShare.tikTokPreview {
+  width:min(84vw,340px); box-sizing:border-box; max-height:min(500px,calc(100vh - 32px));
+  max-height:min(500px,calc(100dvh - 32px)); overflow-x:hidden; overflow-y:auto;
   padding:16px 14px 18px; border:1px solid #dcc9aa; border-radius:16px;
   background:#fffaf1; box-shadow:0 26px 80px #280d19a1;
 }
@@ -1355,17 +1348,20 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   margin:0 30px 12px; color:#6f2030; font:600 clamp(18px,4.8vw,22px)/1.25 var(--display-vi,Georgia,serif);
 }
 #desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
-  width:auto; height:auto; max-width:100%; max-height:min(31dvh,265px); aspect-ratio:3/4;
+  width:198px; height:auto; max-width:100%; max-height:none; aspect-ratio:auto;
   border-radius:8px; box-shadow:0 12px 30px #4f26312d;
 }
 #desktopShare.tikTokPreview #previewHelp {
   max-width:32ch; margin:10px auto 12px; color:#6a564c;
   font-size:12px; font-weight:500; line-height:1.45;
 }
-#desktopShare.tikTokPreview .preview-actions { display:grid; grid-template-columns:1fr 1.8fr; gap:10px; }
+#desktopShare.tikTokPreview .preview-actions {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.8fr); gap:10px; min-width:0;
+}
 #desktopShare.tikTokPreview .preview-actions button {
   min-width:0; min-height:44px; padding:8px 6px; border:1px solid #a8755d;
   border-radius:9px; color:#762b39; background:#fffaf1; font-size:12px;
+  line-height:1.3; white-space:normal; overflow-wrap:break-word;
 }
 #desktopShare.tikTokPreview #nativeShare:not([hidden]) { grid-column:1 / -1; }
 #desktopShare.tikTokPreview :is(#sendPreview,#nativeShare) {
@@ -1378,17 +1374,19 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   border-radius:50%; background:#fffaf1; color:#762638; font-size:21px;
 }
 @media(max-width:480px) {
-  #desktopShare.tikTokPreview:has(canvas) {
-    width:min(84vw,340px); max-height:min(500px,calc(100dvh - 24px)); padding:16px 12px 18px;
+  #desktopShare.tikTokPreview {
+    width:min(84vw,340px); max-height:min(500px,calc(100vh - 24px));
+    max-height:min(500px,calc(100dvh - 24px)); padding:16px 12px 18px;
   }
   #desktopShare.tikTokPreview #previewTitle { margin-bottom:10px; }
   #desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
-    max-width:100%; max-height:min(30dvh,250px,calc(100dvh - 235px));
+    width:186px; max-width:100%; max-height:none;
   }
   #desktopShare.tikTokPreview #previewHelp { margin:10px auto 12px; }
-  #desktopShare.tikTokPreview .preview-actions { grid-template-columns:1fr 1.6fr; }
+  #desktopShare.tikTokPreview .preview-actions { grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); }
 }
 @media(max-width:360px) {
   #desktopShare.tikTokPreview .preview-actions { grid-template-columns:1fr; }
   #desktopShare.tikTokPreview #nativeShare:not([hidden]) { grid-column:auto; }
+  #desktopShare.tikTokPreview #previewImage canvas[height="1440"] { width:150px; }
 }
