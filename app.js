@@ -374,7 +374,7 @@ function showRewardResult(card, reward) {
         <p class="modal-message">${escapeHTML(wish)}</p>
       </div>
       <p class="gift-code">Mã lộc <b>${escapeHTML(reward.code)}</b></p>
-      <p class="share-label">Chia sẻ Facebook</p><p id="shareNote" role="status" hidden></p>`,
+      <p class="share-label">Chia sẻ kết quả</p><p id="shareNote" role="status" hidden></p>`,
       reward,
     );
 }
@@ -412,7 +412,7 @@ function openModal(content, reward = null) {
   $('#downloadResult').textContent = reward ? 'Nhập STK để nhận lì xì' : 'Tải kết quả ↓';
   $("#resultModal").classList.toggle("reward-result", Boolean(reward));
   $("#copyResult").hidden = Boolean(reward);
-  $("#shareStory").hidden = !reward;
+  $("#shareTikTok").hidden = !reward;
   $("#shareFacebook").hidden = !reward;
   $("#resultModal").hidden = false;
   if (reward) setupRewardPaperPeel();
@@ -941,43 +941,44 @@ function storyCanvas() {
   ctx.fillRect(0, 0, 1080, 1920);
   ctx.textAlign = "center";
   ctx.fillStyle = "#f5d391";
-  ctx.strokeStyle = '#d6b778';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(64, 164, 952, 1592);
-  ctx.font = '36px Arial';
-  ctx.fillText('ĐINH MÙI · 2027', 540, 290);
-  ctx.font = 'italic 66px Georgia';
-  ctx.fillText('Một chút lộc đầu năm', 540, 410, 880);
-  ctx.fillStyle = '#fff7e7';
-  ctx.beginPath();
-  ctx.roundRect(100, 540, 880, 850, 32);
-  ctx.fill();
-  ctx.fillStyle = '#986c3c';
-  ctx.font = '32px Arial';
-  ctx.fillText('LÌ XÌ GỬI ĐẾN BẠN', 540, 650);
-  ctx.fillStyle = '#802637';
-  ctx.font = 'bold 116px Georgia';
-  ctx.fillText(rewardShare ? money(rewardShare.amount) : 'Lộc đầu xuân', 540, 830, 760);
-  ctx.font = 'italic 48px Georgia';
-  ctx.fillText(rewardShare?.title || 'Lời chúc dành cho bạn', 540, 930, 750);
-  ctx.strokeStyle = '#d6b778';
-  ctx.beginPath(); ctx.moveTo(390, 995); ctx.lineTo(690, 995); ctx.stroke();
-  ctx.fillStyle = '#62473d';
-  ctx.font = '36px Arial';
-  const lines = [];
-  for (const word of (rewardShare?.message || latestResult).split(/\s+/)) {
-    const next = [lines.at(-1), word].filter(Boolean).join(' ');
-    if (!lines.length || ctx.measureText(next).width > 700) lines.push(word);
-    else lines[lines.length - 1] = next;
+  const gold = '#ffe2a1';
+  function line(label, y, font, color = gold) {
+    ctx.fillStyle = color;
+    ctx.font = font;
+    ctx.fillText(label, 540, y, 860);
   }
-  const visible = lines.slice(0, 5);
-  if (lines.length > 5) visible[4] += '…';
-  visible.forEach((line, i) => ctx.fillText(line, 540, 1080 + i * 52, 720));
-  ctx.fillStyle = '#f5d391';
-  ctx.font = 'italic 48px Georgia';
-  ctx.fillText('Gieo lành, đón lộc.', 540, 1545);
-  ctx.font = '28px Arial';
-  ctx.fillText('LỘC ĐẦU XUÂN', 540, 1650);
+  ctx.strokeStyle = '#efc88099';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(51, 130, 978, 1660);
+  ctx.strokeRect(65, 144, 950, 1632);
+  line('?   ?INH M?I 2027   ?', 310, 'bold 42px Arial');
+  line('L?c ??u Xu?n', 485, 'bold 112px Georgia');
+  ctx.fillStyle = '#fff4da';
+  ctx.beginPath();
+  ctx.roundRect(98, 595, 884, 805, 44);
+  ctx.fill();
+  ctx.strokeStyle = '#c69753';
+  ctx.strokeRect(122, 620, 836, 755);
+  line('L? X? C?A T?I', 725, 'bold 38px Arial', '#88552d');
+  line(rewardShare ? money(rewardShare.amount) : 'L?c xu?n', 910, 'bold 146px Georgia', '#851d34');
+  line(rewardShare?.title || 'V?n s? nh? ?', 1010, 'italic 60px Georgia', '#851d34');
+  line('?  ?  ?', 1090, '40px Georgia', '#af7937');
+  const words = (rewardShare?.message || latestResult).trim().split(/\s+/);
+  let lines;
+  let size = 48;
+  do {
+    lines = [];
+    ctx.font = size + 'px Arial';
+    for (const word of words) {
+      const next = [lines.at(-1), word].filter(Boolean).join(' ');
+      if (!lines.length || ctx.measureText(next).width > 740) lines.push(word);
+      else lines[lines.length-1] = next;
+    }
+    if (lines.length * size * 1.38 <= 230 || size <= 20) break;
+    size -= 2;
+  } while (true);
+  lines.forEach((phrase,i) => line(phrase, 1240 + (i-(lines.length-1)/2)*size*1.38, ctx.font, '#573932'));
+  line('Gieo l?nh, ??n l?c.', 1590, 'italic 66px Georgia');
   return canvas;
 }
 
@@ -994,21 +995,21 @@ function downloadResult() {
 
 const testShare = new URLSearchParams(location.search).has("test-share");
 
-function previewStory() {
+function previewTikTok() {
   const dialog = $("#desktopShare");
   const canvas = storyCanvas();
   $("#previewTitle").textContent =
-    "Tin Facebook" + (testShare ? " · Bản thử" : "");
+    "Chia sẻ lên TikTok" + (testShare ? " · Bản thử" : "");
   $("#previewImage").replaceChildren(canvas);
   $("#previewHelp").textContent =
-    "Trên máy tính: tải ảnh, mở Facebook rồi chọn ảnh vừa tải để đăng Tin.";
+    "Lưu ảnh rồi chọn ảnh trong ứng dụng TikTok để đăng.";
   const save = () => saveCard(canvas, "tin-loc-dau-xuan.png");
   $("#savePreview").onclick = save;
-  $("#sendPreview").textContent = "Tải ảnh và mở Facebook ↗";
+  $("#sendPreview").textContent = "Tải ảnh và mở TikTok ↗";
   $("#sendPreview").onclick = () => {
     save();
     window.open(
-      "https://www.facebook.com/stories/create/",
+      "https://www.tiktok.com/",
       "_blank",
       "noopener,noreferrer",
     );
@@ -1032,14 +1033,14 @@ function previewStory() {
     } catch (error) {
       if (error.name !== "AbortError")
         $("#previewHelp").textContent =
-          "Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên Facebook.";
+          "Hãy tải ảnh và chọn ảnh vừa tải khi đăng trên TikTok.";
     } finally {
       native.disabled = false;
     }
   };
-  native.textContent = 'Chia sẻ lên Tin';
+  native.textContent = 'Chia sẻ ảnh';
   $('#sendPreview').hidden = !native.hidden;
-  if (!native.hidden) $('#previewHelp').textContent = 'Bấm chia sẻ, chọn Facebook và mục Tin nếu ứng dụng hỗ trợ. Bạn xác nhận đăng trong Facebook.';
+  if (!native.hidden) $('#previewHelp').textContent = 'Bấm chia sẻ, chọn TikTok nếu có trong danh sách. Bạn xác nhận đăng trong TikTok.';
   dialog.showModal();
 }
 
@@ -1073,7 +1074,7 @@ function sharePost() {
   window.open(share.href, "_blank", "noopener,noreferrer,width=680,height=640");
 }
 
-$("#shareStory").addEventListener("click", previewStory);
+$("#shareTikTok").addEventListener("click", previewTikTok);
 $("#shareFacebook").addEventListener("click", sharePost);
 if (testShare) {
   const sample = {

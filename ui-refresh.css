@@ -847,8 +847,8 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .share-label { margin:12px 0 0; font-size:12px; font-weight:600; color:#765448; }
 .reward-result .modal-actions { display:grid; grid-template-columns:1fr 1.15fr; margin-top:8px; gap:7px; }
 .reward-result #downloadResult { grid-column:1/-1; }
-#shareStory { color:#802637; background:#faecd8; border:1px solid #e3c8a2; }
-#shareStory:hover { background:#f5ddbd; }
+#shareTikTok { color:#802637; background:#faecd8; border:1px solid #e3c8a2; }
+#shareTikTok:hover { background:#f5ddbd; }
 .reward-result .modal-actions button, .shared-gift a {
   display:inline-flex; justify-content:center; align-items:center; gap:8px; min-height:40px;
   padding:8px; border-radius:12px; font:600 12px 'Be Vietnam Pro',sans-serif; cursor:pointer;
@@ -1329,3 +1329,19 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   color:#8b2534; border-color:#d9a84e; background:#fff0dc;
   font-weight:700; white-space:normal; text-wrap:balance;
 }
+
+#desktopShare:has(#previewImage canvas[height="1920"]) {
+  width:min(420px,94vw); padding:24px 20px; border-radius:24px;
+  background:#fffaf2; box-shadow:0 24px 80px #27051255;
+}
+#desktopShare #previewImage canvas[height="1920"] {
+  display:block; margin:auto; width:auto; max-width:100%; max-height:52dvh;
+  border-radius:14px; box-shadow:0 10px 25px #52122430;
+}
+#desktopShare #previewHelp { max-width:34ch; margin:18px auto; font-size:13px; color:#684b43; }
+#desktopShare .preview-actions button { border-radius:12px; min-height:44px; padding:10px 14px; font-size:13px; }
+#desktopShare .preview-actions button[hidden] { display:none; }
+
+.reward-result .modal-actions { grid-template-columns:1.15fr 1fr; }
+.reward-result .modal-actions :is(#shareFacebook,#shareTikTok) { padding-inline:4px; font-size:clamp(11px,3vw,12px); }
+@media(max-width:360px){.reward-result .modal-actions { grid-template-columns:1fr; }}
