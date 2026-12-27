@@ -934,9 +934,9 @@ function storyCanvas() {
   canvas.height = 1920;
   const ctx = canvas.getContext("2d");
   const paper = ctx.createLinearGradient(0, 0, 0, 1920);
-  paper.addColorStop(0, "#4e1121");
-  paper.addColorStop(0.5, "#921e30");
-  paper.addColorStop(1, "#520f20");
+  paper.addColorStop(0, "#ef301d");
+  paper.addColorStop(0.5, "#bc0015");
+  paper.addColorStop(1, "#960419");
   ctx.fillStyle = paper;
   ctx.fillRect(0, 0, 1080, 1920);
   ctx.textAlign = "center";
@@ -947,28 +947,50 @@ function storyCanvas() {
     ctx.font = font;
     ctx.fillText(label, 540, y, 860);
   }
-  ctx.strokeStyle = '#efc88099';
-  ctx.lineWidth = 3;
+  function flower(x, y, radius) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#ffb04d';
+    for (let i = 0; i < 5; i++) {
+      ctx.rotate(Math.PI * 2 / 5);
+      ctx.beginPath();
+      ctx.ellipse(0, -radius * .57, radius * .39, radius * .53, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = gold;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * .28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = '#ffce78';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(54, 158, 972, 1604, 54);
+  ctx.roundRect(38, 40, 1004, 1840, 44);
   ctx.stroke();
-  line('ĐINH MÙI  ·  2027', 335, 'bold 44px Arial');
-  line('Lộc Đầu Xuân', 490, 'bold 108px "Times New Roman", serif');
-  ctx.fillStyle = '#fff7e8';
   ctx.beginPath();
-  ctx.roundRect(98, 595, 884, 805, 44);
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(540, 385, 1080, 0);
+  ctx.stroke();
+  flower(540, 195, 34);
+  line('ĐINH MÙI  ·  2027', 319, 'bold 47px Arial');
+  line('Lộc Đầu Xuân', 498, 'bold 126px "Times New Roman", serif');
+  line('────  ✧  ────', 568, '38px Georgia');
+  ctx.fillStyle = '#fff1d8';
+  ctx.beginPath();
+  ctx.roundRect(64, 628, 952, 860, 56);
   ctx.fill();
-  line('LÌ XÌ CỦA TÔI', 728, 'bold 42px Arial', '#88552d');
-  line(rewardShare ? money(rewardShare.amount) : 'Lộc xuân', 910, 'bold 146px "Times New Roman", serif', '#851d34');
-  line(rewardShare?.title || 'Vạn sự như ý', 1010, 'italic 66px "Times New Roman", serif', '#851d34');
-  ctx.fillStyle = '#bc8845';
-  ctx.fillRect(380, 1080, 136, 3);
-  ctx.fillRect(564, 1080, 136, 3);
-  ctx.save();
-  ctx.translate(540, 1081);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillRect(-10, -10, 20, 20);
-  ctx.restore();
+  ctx.strokeStyle = '#e0a04b';
+  ctx.beginPath();
+  ctx.roundRect(83, 647, 914, 822, 43);
+  ctx.stroke();
+  line('LÌ XÌ CỦA TÔI', 765, 'bold 48px Arial', '#872a14');
+  line(rewardShare ? money(rewardShare.amount) : 'Lộc xuân', 958, 'bold 168px "Times New Roman", serif', '#bb091a');
+  line(rewardShare?.title || 'Vạn sự như ý', 1090, 'italic bold 78px "Times New Roman", serif', '#a20f21');
+  flower(540, 1160, 20);
+  ctx.fillStyle = '#d49b50';
+  ctx.fillRect(335, 1159, 165, 3);
+  ctx.fillRect(580, 1159, 165, 3);
   const words = (rewardShare?.message || latestResult).trim().split(/\s+/);
   let lines;
   let size = 54;
@@ -983,8 +1005,9 @@ function storyCanvas() {
     if (lines.length * size * 1.38 <= 230 || size <= 20) break;
     size -= 2;
   } while (true);
-  lines.forEach((phrase,i) => line(phrase, 1240 + (i-(lines.length-1)/2)*size*1.38, ctx.font, '#573932'));
-  line('Gieo lành, đón lộc.', 1590, 'italic 66px "Times New Roman", serif');
+  lines.forEach((phrase,i) => line(phrase, 1315 + (i-(lines.length-1)/2)*size*1.38, ctx.font, '#573932'));
+  flower(540, 1490, 52);
+  line('Gieo lành, đón lộc.', 1710, 'italic 66px "Times New Roman", serif');
   return canvas;
 }
 
@@ -1003,6 +1026,8 @@ const testShare = new URLSearchParams(location.search).has("test-share");
 
 function previewTikTok() {
   const dialog = $("#desktopShare");
+  dialog.classList.add('tikTokPreview');
+  dialog.addEventListener('close', () => dialog.classList.remove('tikTokPreview'), {once:true});
   const canvas = storyCanvas();
   $("#previewTitle").textContent =
     "Chia sẻ lên TikTok" + (testShare ? " · Bản thử" : "");
