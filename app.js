@@ -483,8 +483,10 @@ function setupRewardPaperPeel() {
     const upper = top > w ? h - length / (2 * ny) : 0;
     const edge = left+'px '+h+'px,'+Math.min(w,top)+'px '+upper+'px';
     const topEdge = upper > 0 ? ',100% 0' : '';
-    face.style.clipPath = 'polygon(0 0,0 100%,'+edge+topEdge+')';
-    fold.style.clipPath = 'polygon('+edge+',100% '+upper+'px,100% 100%)';
+    const frontClip = 'polygon(0 0,0 100%,'+edge+topEdge+')';
+    const foldClip = 'polygon('+edge+',100% '+upper+'px,100% 100%)';
+    face.style.clipPath = face.style.webkitClipPath = frontClip;
+    fold.style.clipPath = fold.style.webkitClipPath = foldClip;
     const xx = 1 - 2*nx*nx, xy = -2*nx*ny;
     fold.style.transform = 'matrix('+[xx,xy,xy,-xx,tipX-xx*w-xy*h,tipY-xy*w+xx*h].join(',')+')';
     fold.style.setProperty('--angle', (90 + Math.atan2(dy,dx)*180/Math.PI)+'deg');
@@ -549,10 +551,12 @@ function setupRewardPaperPeel() {
     if (!dragging || removed || event.pointerId !== pointerId) return;
     if (Math.hypot(startX-event.clientX, startY-event.clientY) > 7) moved = true;
     const rect = overlay.getBoundingClientRect();
-    const x = Math.max(-rect.width * .35, Math.min(rect.width-30, event.clientX-rect.left-grabX));
-    // Keep the folded corner inside a stable diagonal even if a finger leaves the card.
-    const minY = Math.max(0, rect.height - 2 * (rect.width - x));
-    const y = Math.max(minY, Math.min(rect.height-4, event.clientY-rect.top-grabY));
+    const x = Math.max(-rect.width*.8, Math.min(rect.width-30, event.clientX-rect.left-grabX));
+    const dx = rect.width-x;
+    // A nearly vertical swipe can put the fold line beyond the left edge on Android.
+    // Limit only that invalid region; normal diagonal swipes still follow the finger.
+    const maxDy = Math.max(4, Math.sqrt(Math.max(0, 2*rect.width*dx-dx*dx))-2);
+    const y = Math.max(rect.height-maxDy, Math.min(rect.height-4, event.clientY-rect.top-grabY));
     const next = Math.min(.95, Math.max(0,(rect.width-30-x + (rect.height-30-y)*.32)/(2*(rect.width-30))));
     setProgress(next, x, y, true);
   };
