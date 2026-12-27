@@ -949,23 +949,29 @@ function storyCanvas() {
   }
   ctx.strokeStyle = '#efc88099';
   ctx.lineWidth = 3;
-  ctx.strokeRect(51, 130, 978, 1660);
-  ctx.strokeRect(65, 144, 950, 1632);
-  line('?   ?INH M?I 2027   ?', 310, 'bold 42px Arial');
-  line('L?c ??u Xu?n', 485, 'bold 112px Georgia');
-  ctx.fillStyle = '#fff4da';
+  ctx.beginPath();
+  ctx.roundRect(54, 158, 972, 1604, 54);
+  ctx.stroke();
+  line('ĐINH MÙI  ·  2027', 335, 'bold 44px Arial');
+  line('Lộc Đầu Xuân', 490, 'bold 108px "Times New Roman", serif');
+  ctx.fillStyle = '#fff7e8';
   ctx.beginPath();
   ctx.roundRect(98, 595, 884, 805, 44);
   ctx.fill();
-  ctx.strokeStyle = '#c69753';
-  ctx.strokeRect(122, 620, 836, 755);
-  line('L? X? C?A T?I', 725, 'bold 38px Arial', '#88552d');
-  line(rewardShare ? money(rewardShare.amount) : 'L?c xu?n', 910, 'bold 146px Georgia', '#851d34');
-  line(rewardShare?.title || 'V?n s? nh? ?', 1010, 'italic 60px Georgia', '#851d34');
-  line('?  ?  ?', 1090, '40px Georgia', '#af7937');
+  line('LÌ XÌ CỦA TÔI', 728, 'bold 42px Arial', '#88552d');
+  line(rewardShare ? money(rewardShare.amount) : 'Lộc xuân', 910, 'bold 146px "Times New Roman", serif', '#851d34');
+  line(rewardShare?.title || 'Vạn sự như ý', 1010, 'italic 66px "Times New Roman", serif', '#851d34');
+  ctx.fillStyle = '#bc8845';
+  ctx.fillRect(380, 1080, 136, 3);
+  ctx.fillRect(564, 1080, 136, 3);
+  ctx.save();
+  ctx.translate(540, 1081);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillRect(-10, -10, 20, 20);
+  ctx.restore();
   const words = (rewardShare?.message || latestResult).trim().split(/\s+/);
   let lines;
-  let size = 48;
+  let size = 54;
   do {
     lines = [];
     ctx.font = size + 'px Arial';
@@ -978,7 +984,7 @@ function storyCanvas() {
     size -= 2;
   } while (true);
   lines.forEach((phrase,i) => line(phrase, 1240 + (i-(lines.length-1)/2)*size*1.38, ctx.font, '#573932'));
-  line('Gieo l?nh, ??n l?c.', 1590, 'italic 66px Georgia');
+  line('Gieo lành, đón lộc.', 1590, 'italic 66px "Times New Roman", serif');
   return canvas;
 }
 
