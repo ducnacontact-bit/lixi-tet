@@ -1347,14 +1347,48 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
 @media(max-width:360px){.reward-result .modal-actions { grid-template-columns:1fr; }}
 
 #desktopShare.tikTokPreview:has(canvas) {
-  width:min(430px,calc(100vw - 20px)); box-sizing:border-box; max-height:96dvh;
-  padding:20px 14px 22px; border:2px solid #edbb79; border-radius:24px;
-  background:var(--mai) center/100% 100% no-repeat,linear-gradient(#ffe4c8,#fff4df 48%,#ffdbbe);
+  width:min(448px,calc(100vw - 24px)); box-sizing:border-box; max-height:calc(100dvh - 24px);
+  padding:24px 24px 26px; border:1px solid #dcc9aa; border-radius:20px;
+  background:#fffaf1; box-shadow:0 26px 80px #280d19a1;
 }
-#desktopShare.tikTokPreview #previewTitle { color:#b60c20; font:bold 25px Georgia,serif; margin:4px 30px 18px; }
-#desktopShare.tikTokPreview #previewImage canvas[height="1440"] { max-height:56dvh; max-width:75%; width:auto; height:auto; aspect-ratio:3/4; object-fit:contain; border-radius:18px; box-shadow:0 9px 20px #86130955; }
-#desktopShare.tikTokPreview #previewHelp { color:#782815; font-weight:600; margin:16px auto; line-height:1.5; }
-#desktopShare.tikTokPreview .preview-actions { gap:8px; }
-#desktopShare.tikTokPreview .preview-actions button { border-radius:30px; border:1px solid #cc3022; color:#971820; background:#fff1d9; padding:10px 14px; }
-#desktopShare.tikTokPreview :is(#sendPreview,#nativeShare) { color:white; background:linear-gradient(#f12a18,#ae0014); box-shadow:inset 0 1px 3px #ffcb82,0 4px 10px #96211438; }
-#desktopShare.tikTokPreview .modal-close { top:12px; right:12px; width:36px; height:36px; border-radius:50%; border:1px solid #cd3926; background:#ffebcc; color:#ab0917; }
+#desktopShare.tikTokPreview #previewTitle {
+  margin:0 38px 16px; color:#6f2030; font:600 clamp(21px,5vw,25px)/1.25 var(--display-vi,Georgia,serif);
+}
+#desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
+  width:auto; height:auto; max-width:100%; max-height:min(57dvh,530px); aspect-ratio:3/4;
+  border-radius:8px; box-shadow:0 12px 30px #4f26312d;
+}
+#desktopShare.tikTokPreview #previewHelp {
+  max-width:37ch; margin:16px auto 18px; color:#6a564c;
+  font-size:13px; font-weight:500; line-height:1.55;
+}
+#desktopShare.tikTokPreview .preview-actions { display:grid; grid-template-columns:1fr 1.8fr; gap:10px; }
+#desktopShare.tikTokPreview .preview-actions button {
+  min-width:0; min-height:47px; padding:10px 12px; border:1px solid #a8755d;
+  border-radius:9px; color:#762b39; background:#fffaf1; font-size:13px;
+}
+#desktopShare.tikTokPreview #nativeShare:not([hidden]) { grid-column:1 / -1; }
+#desktopShare.tikTokPreview :is(#sendPreview,#nativeShare) {
+  border-color:#762638; color:#fff7e8; background:#762638; box-shadow:none;
+}
+#desktopShare.tikTokPreview .preview-actions button:focus-visible,
+#desktopShare.tikTokPreview .modal-close:focus-visible { outline:3px solid #cb9a45; outline-offset:3px; }
+#desktopShare.tikTokPreview .modal-close {
+  top:16px; right:16px; width:32px; height:32px; border:1px solid #dcc9aa;
+  border-radius:50%; background:#fffaf1; color:#762638; font-size:21px;
+}
+@media(max-width:480px) {
+  #desktopShare.tikTokPreview:has(canvas) {
+    width:calc(100vw - 20px); max-height:calc(100dvh - 20px); padding:20px 16px 22px;
+  }
+  #desktopShare.tikTokPreview #previewTitle { margin-bottom:12px; }
+  #desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
+    max-width:100%; max-height:min(53dvh,calc(100dvh - 235px));
+  }
+  #desktopShare.tikTokPreview #previewHelp { margin:12px auto 14px; }
+  #desktopShare.tikTokPreview .preview-actions { grid-template-columns:1fr 1.6fr; }
+}
+@media(max-width:360px) {
+  #desktopShare.tikTokPreview .preview-actions { grid-template-columns:1fr; }
+  #desktopShare.tikTokPreview #nativeShare:not([hidden]) { grid-column:auto; }
+}

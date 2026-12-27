@@ -937,60 +937,72 @@ async function storyCanvas() {
   const heading = read('.eyebrow', 'Phong bao Lộc · Đinh Mùi 2027');
   const greeting = read('.recipient-wish strong', 'Đức gửi tặng ' + recipient);
   const wish = read('.modal-message', rewardShare.message || latestResult);
-  const load = async path => {
-    const image = new Image();
-    image.src = appPath('/images/' + path);
-    await image.decode();
-    return image;
-  };
-  const [mai, seal] = await Promise.allSettled([
-    load('bo-background-li-xi-tet/02-envelope-background.png'),
-    load('mui-seal.svg?v=3')
-  ]);
-  ctx.fillStyle = '#fff9ed';
+  const seal = new Image();
+  seal.src = appPath('/images/mui-seal.svg?v=3');
+  const sealReady = await seal.decode().then(() => true, () => false);
+
+  const background = ctx.createLinearGradient(0, 0, 0, 1440);
+  background.addColorStop(0, '#fffaf0');
+  background.addColorStop(1, '#f5e8cd');
+  ctx.fillStyle = background;
   ctx.fillRect(0, 0, 1080, 1440);
-  if (mai.status === 'fulfilled') {
-    ctx.globalAlpha = .28;
-    ctx.drawImage(mai.value, 0, 0, 1080, 1440);
-    ctx.globalAlpha = 1;
-  }
+  const cover = ctx.createLinearGradient(0, 0, 1080, 440);
+  cover.addColorStop(0, '#651b2b');
+  cover.addColorStop(1, '#932d3b');
+  ctx.fillStyle = cover;
+  ctx.fillRect(0, 0, 1080, 448);
+
   ctx.textAlign = 'center';
   function line(label, y, font, color = '#8a2032', width = 900) {
     ctx.fillStyle = color;
     ctx.font = font;
     ctx.fillText(label, 540, y, width);
   }
-  ctx.strokeStyle = '#dabe8a';
+  ctx.strokeStyle = '#cda665';
   ctx.lineWidth = 3;
-  ctx.strokeRect(28, 28, 1024, 1384);
-  ctx.fillStyle = '#802637';
+  ctx.strokeRect(22, 22, 1036, 1396);
+  ctx.strokeStyle = '#dbba80';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(43, 43, 994, 1354);
+  ctx.fillStyle = '#7b2432';
   ctx.beginPath();
-  ctx.arc(540, 152, 69, 0, Math.PI * 2);
+  ctx.arc(540, 126, 69, 0, Math.PI * 2);
   ctx.fill();
-  if (seal.status === 'fulfilled') ctx.drawImage(seal.value, 487, 99, 106, 106);
-  else line('✦', 172, '60px Georgia', '#ffe2aa');
-  line(heading.toUpperCase(), 300, 'bold 36px Arial', '#89633e');
-  line(money(rewardShare.amount), 510, 'bold 172px Georgia');
-  line(rewardShare.title, 627, 'italic 76px Georgia');
-  ctx.fillStyle = '#fff6e6';
-  ctx.fillRect(79, 714, 922, 433);
-  ctx.strokeRect(79, 714, 922, 433);
-  for (const x of [68, 980]) {
-    const roll = ctx.createLinearGradient(x, 0, x + 32, 0);
-    roll.addColorStop(0, '#ead2a8');
-    roll.addColorStop(.5, '#fff9eb');
-    roll.addColorStop(1, '#e4c89c');
-    ctx.fillStyle = roll;
-    ctx.beginPath();
-    ctx.roundRect(x, 706, 32, 449, 10);
-    ctx.fill();
-    ctx.stroke();
-  }
-  line(greeting, 802, 'bold 39px Arial', '#942536', 810);
-  line('─  ✦  ─', 866, '32px Georgia', '#bb8641');
+  if (sealReady) ctx.drawImage(seal, 491, 77, 98, 98);
+  else line('✦', 148, '60px Georgia', '#f8dfa6');
+  line('LỘC ĐẦU XUÂN', 264, 'bold 66px Georgia', '#fff0cf');
+  line('ĐINH MÙI · 2027', 335, 'bold 30px Arial', '#ecd09c');
+
+  ctx.fillStyle = '#fffaf0';
+  ctx.shadowColor = '#5e261f2e';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  ctx.beginPath();
+  ctx.roundRect(72, 402, 936, 422, 24);
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = '#d9ba86';
+  ctx.stroke();
+  line(heading.toUpperCase(), 492, 'bold 30px Arial', '#966a45', 840);
+  line(money(rewardShare.amount), 661, 'bold 165px Georgia', '#862839', 840);
+  line(rewardShare.title, 753, 'italic 65px Georgia', '#78283a', 830);
+
+  ctx.strokeStyle = '#d8b785';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(220, 894);
+  ctx.lineTo(492, 894);
+  ctx.moveTo(588, 894);
+  ctx.lineTo(860, 894);
+  ctx.stroke();
+  line('✦', 906, '40px Georgia', '#b78347');
+  line(greeting, 993, 'bold 41px Arial', '#862839', 880);
+
   const words = wish.split(/\s+/);
   let lines;
-  let size = 53;
+  let size = 54;
   do {
     lines = [];
     ctx.font = size + 'px Georgia';
@@ -999,11 +1011,11 @@ async function storyCanvas() {
       if (!lines.length || ctx.measureText(next).width > 795) lines.push(word);
       else lines[lines.length - 1] = next;
     }
-    if (lines.length * size * 1.35 <= 228 || size <= 18) break;
+    if (lines.length * size * 1.4 <= 235 || size <= 22) break;
     size -= 2;
   } while (true);
-  lines.forEach((phrase, i) => line(phrase, 1010 + (i - (lines.length - 1)/2) * size * 1.35, ctx.font, '#573932', 800));
-  line('An khang · Thịnh vượng', 1300, 'italic 52px Georgia');
+  lines.forEach((phrase, i) => line(phrase, 1128 + (i - (lines.length - 1)/2) * size * 1.4, ctx.font, '#503d36', 810));
+  line('An khang · Thịnh vượng', 1322, 'italic 47px Georgia', '#8b5b41');
   return canvas;
 }
 
