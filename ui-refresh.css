@@ -729,6 +729,9 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   height:min(470px, calc(100dvh - 64px));
   overflow:hidden; border-radius:6px;
 }
+#resultModal.reward-result .result-modal.peeling :is(.modal-actions,.gift-code,.share-label,#shareNote) {
+  visibility:hidden;
+}
 #resultModal.reward-result .result-modal.peeling:has(.is-dragging,.is-peeled) {
   overflow:clip; overflow-clip-margin:32px;
 }
@@ -862,7 +865,10 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .shared-gift a { background:#861e2b; color:white; text-decoration:none; padding:0 22px; }
 @media(max-width:480px) {
   #resultModal.reward-result .result-modal { padding:18px 13px 16px; }
-  #resultModal.reward-result .result-modal.peeling { height:min(450px, calc(100dvh - 64px)); }
+  #resultModal.reward-result .result-modal.peeling {
+    height:min(450px, calc(100vh - 64px));
+    height:min(450px, calc(100dvh - 64px));
+  }
   .reward-result .modal-actions button { padding:8px 4px; font-size:12px; }
   .reward-result .modal-flower { width:36px; height:36px; margin-bottom:8px; }
   .recipient-wish { margin:14px 2px 12px; padding:12px 13px; }
