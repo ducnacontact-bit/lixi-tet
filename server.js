@@ -115,6 +115,9 @@ app.get('/share/reward/:id', route(async (req, res) => {
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>${title} · Lộc Đầu Xuân</title>
     <link rel="icon" type="image/svg+xml" sizes="any" href="${basePath}/images/dinh-mui-2027.svg">
+    <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="${basePath}/images/lixi-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="${basePath}/images/lixi-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="${basePath}/images/lixi-512.png" />
     <meta property="og:type" content="website">
     <meta property="og:url" content="${origin}${basePath}${escape(req.path)}">
     <meta property="og:image" content="${origin}${basePath}/images/bo-background-li-xi-tet/02-envelope-background.png">
