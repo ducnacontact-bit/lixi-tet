@@ -114,6 +114,7 @@ app.get('/share/reward/:id', route(async (req, res) => {
   res.type('html').send(`<!doctype html><html lang="vi"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>${title} · Lộc Đầu Xuân</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="${basePath}/images/dinh-mui-2027.svg">
     <meta property="og:type" content="website">
     <meta property="og:url" content="${origin}${basePath}${escape(req.path)}">
     <meta property="og:image" content="${origin}${basePath}/images/bo-background-li-xi-tet/02-envelope-background.png">
