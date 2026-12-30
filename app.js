@@ -9,7 +9,7 @@ const appPath = (path) => `${APP_BASE}${path}`;
 
 let fortunes = [];
 let loggedIn = false;
-let soundOn = musicEnabled;
+let soundOn = true;
 let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
@@ -1294,7 +1294,7 @@ $("#soundToggle").addEventListener("click", () => {
     return;
   }
   soundOn = !soundOn;
-  try { localStorage.setItem('lixi_sound_enabled', String(soundOn)); } catch {}
+  springMusic.autoplay = soundOn;
   updateSoundButton();
   if (soundOn) audioManager.playBgm();
   else {
@@ -1308,7 +1308,8 @@ function startSoundAfterGesture(event) {
   if (event.target instanceof Element && event.target.closest('#soundToggle')) return;
   audioManager.playBgm();
 }
-for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
+for (const type of musicGestures) {
+  document.removeEventListener(type, startSpringMusic, true);
   document.addEventListener(type, startSoundAfterGesture, {capture:true, passive:true});
 }
 window.addEventListener('pageshow', () => audioManager.playBgm());

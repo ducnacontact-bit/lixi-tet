@@ -22,17 +22,25 @@
     <script>
       // Start before the stylesheets and deferred game script finish loading.
       const springMusic = new Audio();
-      let musicEnabled = true;
-      try { musicEnabled = localStorage.getItem('lixi_sound_enabled') !== 'false'; } catch {}
+      springMusic.autoplay = true;
       springMusic.loop = true;
       springMusic.volume = 0.18;
-      springMusic.preload = musicEnabled ? 'auto' : 'none';
+      springMusic.preload = 'auto';
       springMusic.src = new URL('audio/tet-bgm.mp3', document.baseURI).href;
-      if (musicEnabled) springMusic.play().catch(() => {});
+      // Catch the first gesture even while the deferred app script is loading.
+      function startSpringMusic(event) {
+        if (event?.target?.closest?.('#soundToggle')) return;
+        if (springMusic.autoplay && springMusic.paused) springMusic.play().catch(() => {});
+      }
+      const musicGestures = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+      for (const type of musicGestures) {
+        document.addEventListener(type, startSpringMusic, {capture:true, passive:true});
+      }
+      startSpringMusic();
     </script>
     <link rel="stylesheet" href="styles.css?v=2027-1" />
     <link rel="stylesheet" href="ui-refresh.css?v=2027-102" />
-    <script defer src="app.js?v=2027-73"></script>
+    <script defer src="app.js?v=2027-74"></script>
   </head>
   <body>
     <div class="site-grain" aria-hidden="true"></div>
