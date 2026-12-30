@@ -47,7 +47,8 @@ const callbackUrls = {
 app.use(express.json({limit:'2mb'}));
 app.use(express.urlencoded({ extended: false }));
 if (process.env.VERCEL) app.set('trust proxy', 1);
-app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
+app.disable('x-powered-by');
+app.use((req,res,next) => { res.setHeader('X-Content-Type-Options','nosniff'); next(); });
 app.use((req, res, next) => {
   const forwarded = normalizePrefix(req.headers['x-forwarded-prefix']);
   const allowed = [configuredPrefix, '/lixi-tet'].filter(Boolean);
@@ -61,7 +62,7 @@ app.use((req, res, next) => {
 // Never serve database files, server sources or local profiles.
 for (const file of ['index.html','app.js','styles.css','ui-refresh.css','admin.html','admin.js','admin.css']) {
   app.get(file === 'index.html' ? ['/', '/index.html'] : '/' + file, (req,res) => {
-    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Cache-Control', file.endsWith('.html') ? 'no-store' : 'public, max-age=3600, must-revalidate');
     if (file.endsWith('.html')) {
       return readFile(path.join(assetRoot,file), 'utf8').then(html => {
         const basePath = req.basePath || configuredPrefix || '';
@@ -71,10 +72,12 @@ for (const file of ['index.html','app.js','styles.css','ui-refresh.css','admin.h
     res.sendFile(path.join(assetRoot,file));
   });
 }
-app.use('/public', express.static(path.join(assetRoot,'public')));
-app.use('/video', express.static(path.join(assetRoot,'public','video')));
-app.use('/audio', express.static(path.join(assetRoot, 'public', 'audio')));
-app.use('/images', express.static(path.join(assetRoot, 'public', 'images')));
+app.use('/public', express.static(path.join(assetRoot,'public'), {maxAge:'1d'}));
+app.use('/video', express.static(path.join(assetRoot,'public','video'), {maxAge:'1d'}));
+app.use('/audio', express.static(path.join(assetRoot, 'public', 'audio'), {maxAge:'1d'}));
+app.use('/images', express.static(path.join(assetRoot, 'public', 'images'), {maxAge:'1d'}));
+
+app.use(session({ store: enabled ? new SupabaseStore() : undefined, secret: process.env.SESSION_SECRET || 'lixi-tet-local-secret', resave: false, saveUninitialized: false, cookie: { maxAge: 86400000, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' } }));
 
 const getIp = (req) => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().replace('::ffff:', '');
 const getCookie = (req, name) => (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1);

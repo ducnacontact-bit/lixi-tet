@@ -10,12 +10,14 @@
     <meta name="theme-color" content="#7f1d2d" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+    <link rel="preload" as="image" href="images/mai-960.webp" media="(max-width: 600px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="images/mai-1600.webp" media="not all and (max-width: 600px)" fetchpriority="high" />
+    <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Dancing+Script:wght@700&amp;family=Noto+Serif:ital,wght@0,500;0,600;1,500;1,600&amp;display=swap" />
     <meta name="description" content="Lì Xì Tết, một nghi thức mở lộc đầu xuân cho những lời chúc thật lòng." />
     <title>Lộc Đầu Xuân · Tết Đinh Mùi 2027</title>
     <link rel="stylesheet" href="styles.css?v=2027-1" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&amp;display=swap" />
-    <link rel="stylesheet" href="ui-refresh.css?v=2027-101" />
+    <link rel="stylesheet" href="ui-refresh.css?v=2027-102" />
+    <script defer src="app.js?v=2027-72"></script>
   </head>
   <body>
     <div class="site-grain" aria-hidden="true"></div>
@@ -104,12 +106,12 @@
           <div class="fortune-layout">
             <div class="fortune-intro"><p class="eyebrow">ỐNG XĂM ĐẦU XUÂN</p><h3>Hỏi trời một điều,<br /><em>nghe lòng một quẻ.</em></h3><p>Gieo một quẻ vui để nhận lời nhắn dành riêng cho hành trình năm mới của bạn.</p><div class="fortune-tags"><span>✦ Tài lộc</span><span>✦ Bình an</span><span>✦ Hỷ sự</span></div></div>
             <div class="fortune-center"><div class="fortune-aura"></div><div class="fortune-tube" aria-hidden="true">
-                <img src="public/video/fortune-0.png" alt="" width="510" height="510" />
-                <img src="public/video/fortune-1.png" alt="" width="510" height="510" />
-                <img src="public/video/fortune-2.png" alt="" width="510" height="510" />
-                <img src="public/video/fortune-3.png" alt="" width="510" height="510" />
-                <img src="public/video/fortune-4.png" alt="" width="510" height="510" />
-                <img src="public/video/fortune-5.png" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-0.webp" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-1.webp" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-2.webp" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-3.webp" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-4.webp" alt="" width="510" height="510" />
+                <img loading="lazy" decoding="async" src="public/video/fortune-5.webp" alt="" width="510" height="510" />
               </div><button id="drawFortune" class="primary-button" type="button">Gieo quẻ <span>✦</span></button><p id="fortuneHint">Tĩnh tâm một chút rồi bấm bắt đầu</p></div>
             <div class="fortune-card"><span class="fortune-card-mark" aria-hidden="true">✿</span><p>Lời nhắn hôm nay</p><strong>An nhiên tự tại,<br />vạn sự như ý.</strong><small>Mỗi quẻ là một góc nhìn mới.</small></div>
           </div>
@@ -161,6 +163,5 @@
       <p>Để lại thông tin, Đức gửi lì xì đến bạn nhé.</p></div>
       <div id="payoutList" aria-live="polite"></div>
     </dialog>
-    <script src="app.js?v=2027-71"></script>
   </body>
 </html>

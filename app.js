@@ -48,12 +48,13 @@ const audioManager = (() => {
   const bgm = new Audio(appPath("/audio/tet-bgm.mp3"));
   bgm.loop = true;
   bgm.volume = 0.18;
-  bgm.preload = 'auto';
+  bgm.preload = 'none';
   const files = {
     shake: new Audio(appPath("/audio/shake.wav")),
     lixi: new Audio(appPath("/audio/lixi-open.wav")),
   };
   Object.values(files).forEach((audio) => {
+    audio.preload = 'none';
     audio.volume = 0.65;
   });
   return {
@@ -719,6 +720,7 @@ async function drawFortune() {
 
 function startHistoryTimer() {
   clearInterval(historyTimer);
+  if (document.hidden) return;
   if (document.querySelector(".history-carousel:is(:hover, :focus-within)"))
     return;
   if ($$(".history-item", $("#historyList")).length > 1)
@@ -804,6 +806,9 @@ function activateTab(tab) {
   const panel = $(`#${tab.dataset.tab}Panel`);
   panel.classList.add("active");
   panel.hidden = false;
+  if (panel.id === 'fortunePanel') {
+    panel.querySelectorAll('.fortune-tube img').forEach(img => img.loading = 'eager');
+  }
 }
 function setupTabs() {
   $$(".mode-tab").forEach((tab) =>
@@ -851,13 +856,15 @@ function celebrateReward() {
 }
 
 function setupCanvas() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = $("#festiveCanvas");
   const context = canvas.getContext("2d");
   let particles = [];
   const resize = () => {
-    canvas.width = innerWidth * devicePixelRatio;
-    canvas.height = innerHeight * devicePixelRatio;
-    context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const scale = Math.min(devicePixelRatio, 2);
+    canvas.width = innerWidth * scale;
+    canvas.height = innerHeight * scale;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
   };
   const seed = () => {
     particles = Array.from({ length: 24 }, () => ({
@@ -870,12 +877,18 @@ function setupCanvas() {
       angle: Math.random() * 6,
     }));
   };
-  const draw = () => {
+  let last = 0;
+  const draw = now => {
+    requestAnimationFrame(draw);
+    const elapsed = now - last;
+    if (elapsed < 32) return;
+    const step = Math.min(elapsed, 64) * .06;
+    last = now;
     context.clearRect(0, 0, innerWidth, innerHeight);
     particles.forEach((p) => {
-      p.y += p.speed;
-      p.x += Math.sin(p.angle) * 0.2 + p.drift * 0.05;
-      p.angle += 0.01;
+      p.y += p.speed * step;
+      p.x += (Math.sin(p.angle) * 0.2 + p.drift * 0.05) * step;
+      p.angle += 0.01 * step;
       if (p.y > innerHeight + 8) p.y = -8;
       context.save();
       context.translate(p.x, p.y);
@@ -885,7 +898,6 @@ function setupCanvas() {
       context.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
       context.restore();
     });
-    requestAnimationFrame(draw);
   };
   resize();
   seed();
@@ -893,7 +905,7 @@ function setupCanvas() {
     resize();
     seed();
   });
-  draw();
+  requestAnimationFrame(draw);
 }
 function resultCanvas() {
   const canvas = document.createElement("canvas");
@@ -1146,7 +1158,8 @@ async function init() {
   audioManager.playBgm();
   setupTabs();
   setupBlessingGate();
-  setupCanvas();
+  if ('requestIdleCallback' in window) window.requestIdleCallback(setupCanvas, {timeout:1200});
+  else requestAnimationFrame(setupCanvas);
   makeEnvelopes();
   await Promise.allSettled([
     checkSession(),
@@ -1279,6 +1292,7 @@ document.addEventListener('click', startSoundAfterGesture, {capture:true});
 document.addEventListener('keydown', startSoundAfterGesture, {capture:true});
 window.addEventListener('pageshow', () => audioManager.playBgm());
 document.addEventListener('visibilitychange', () => {
+  startHistoryTimer();
   if (!document.hidden) audioManager.playBgm();
 });
 menuButton.addEventListener("click", () =>
@@ -1590,3 +1604,19 @@ init().catch((error) => {
   console.error(error);
   toast(error.message || "Không thể tải trang");
 });
+
+// Local diagnostics only. No metrics or user data are transmitted.
+if (new URLSearchParams(location.search).get('perf') === '1' &&
+    window.PerformanceObserver?.supportedEntryTypes?.includes('largest-contentful-paint')) {
+  new PerformanceObserver(list => {
+    for (const entry of list.getEntries()) {
+      const resource = entry.url && performance.getEntriesByName(entry.url).at(-1);
+      console.info('LCP (ms)', Math.round(entry.startTime), entry.element, {
+        image: entry.url || null,
+        requestStart: resource?.startTime,
+        responseEnd: resource?.responseEnd,
+        renderDelay: resource ? entry.startTime - resource.responseEnd : null,
+      });
+    }
+  }).observe({type:'largest-contentful-paint', buffered:true});
+}
