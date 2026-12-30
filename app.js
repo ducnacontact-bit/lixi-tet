@@ -9,8 +9,7 @@ const appPath = (path) => `${APP_BASE}${path}`;
 
 let fortunes = [];
 let loggedIn = false;
-let soundOn = true;
-try { soundOn = localStorage.getItem('lixi_sound_enabled') !== 'false'; } catch {}
+let soundOn = musicEnabled;
 let latestResult = "";
 let rewardShare = null;
 let pendingEnvelopeReveal = null;
@@ -45,10 +44,12 @@ const envelopeMeta = {
 };
 
 const audioManager = (() => {
-  const bgm = new Audio(appPath("/audio/tet-bgm.mp3"));
-  bgm.loop = true;
-  bgm.volume = 0.18;
-  bgm.preload = 'none';
+  const bgm = springMusic;
+  let blocked = false;
+  bgm.addEventListener('playing', () => {
+    blocked = false;
+    updateSoundButton();
+  });
   const files = {
     shake: new Audio(appPath("/audio/shake.wav")),
     lixi: new Audio(appPath("/audio/lixi-open.wav")),
@@ -58,12 +59,19 @@ const audioManager = (() => {
     audio.volume = 0.65;
   });
   return {
+    get blocked() { return blocked; },
     playBgm() {
       if (soundOn && bgm.paused) bgm.play().then(() => {
         if (!soundOn) bgm.pause();
-      }).catch(() => {});
+      }).catch(error => {
+        if (soundOn && bgm.paused && error.name === 'NotAllowedError') {
+          blocked = true;
+          updateSoundButton();
+        }
+      });
     },
     pauseBgm() {
+      blocked = false;
       bgm.pause();
     },
     playSfx(type, loop = false) {
@@ -129,6 +137,14 @@ function toast(message) {
 
 function updateSoundButton() {
   const button = $("#soundToggle");
+  if (button && soundOn && audioManager.blocked) {
+    button.textContent = "♪";
+    button.classList.remove("is-on");
+    button.setAttribute("aria-pressed", "false");
+    button.title = "Chạm để phát nhạc";
+    button.setAttribute("aria-label", button.title);
+    return;
+  }
   if (!button) return;
   button.textContent = soundOn ? "♫" : "♪";
   button.classList.toggle("is-on", soundOn);
@@ -1273,6 +1289,10 @@ $("#clearHistory").addEventListener("click", async (event) => {
   }
 });
 $("#soundToggle").addEventListener("click", () => {
+  if (soundOn && audioManager.blocked) {
+    audioManager.playBgm();
+    return;
+  }
   soundOn = !soundOn;
   try { localStorage.setItem('lixi_sound_enabled', String(soundOn)); } catch {}
   updateSoundButton();
@@ -1288,8 +1308,9 @@ function startSoundAfterGesture(event) {
   if (event.target instanceof Element && event.target.closest('#soundToggle')) return;
   audioManager.playBgm();
 }
-document.addEventListener('click', startSoundAfterGesture, {capture:true});
-document.addEventListener('keydown', startSoundAfterGesture, {capture:true});
+for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) {
+  document.addEventListener(type, startSoundAfterGesture, {capture:true, passive:true});
+}
 window.addEventListener('pageshow', () => audioManager.playBgm());
 document.addEventListener('visibilitychange', () => {
   startHistoryTimer();

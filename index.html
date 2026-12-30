@@ -19,9 +19,20 @@
     <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="images/lixi-180.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="images/lixi-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="images/lixi-512.png" />
+    <script>
+      // Start before the stylesheets and deferred game script finish loading.
+      const springMusic = new Audio();
+      let musicEnabled = true;
+      try { musicEnabled = localStorage.getItem('lixi_sound_enabled') !== 'false'; } catch {}
+      springMusic.loop = true;
+      springMusic.volume = 0.18;
+      springMusic.preload = musicEnabled ? 'auto' : 'none';
+      springMusic.src = new URL('audio/tet-bgm.mp3', document.baseURI).href;
+      if (musicEnabled) springMusic.play().catch(() => {});
+    </script>
     <link rel="stylesheet" href="styles.css?v=2027-1" />
     <link rel="stylesheet" href="ui-refresh.css?v=2027-102" />
-    <script defer src="app.js?v=2027-72"></script>
+    <script defer src="app.js?v=2027-73"></script>
   </head>
   <body>
     <div class="site-grain" aria-hidden="true"></div>
