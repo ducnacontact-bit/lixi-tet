@@ -1345,8 +1345,12 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   padding:16px 14px 18px; border:1px solid #dcc9aa; border-radius:16px;
   background:#fffaf1; box-shadow:0 26px 80px #280d19a1;
 }
+#desktopShare.tikTokPreview .preview-header {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:center; margin:-10px -8px 3px;
+}
 #desktopShare.tikTokPreview #previewTitle {
-  margin:0 30px 12px; color:#6f2030; font:600 clamp(18px,4.8vw,22px)/1.25 var(--display-vi,Georgia,serif);
+  grid-column:2; margin:0; text-align:center; color:#6f2030; font:600 clamp(17px,4.8vw,21px)/1.25 var(--display-vi,Georgia,serif);
 }
 #desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
   width:198px; height:auto; max-width:100%; max-height:none; aspect-ratio:auto;
@@ -1374,15 +1378,16 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
 #desktopShare.tikTokPreview .preview-actions button:focus-visible,
 #desktopShare.tikTokPreview .modal-close:focus-visible { outline:3px solid #cb9a45; outline-offset:3px; }
 #desktopShare.tikTokPreview .modal-close {
-  top:16px; right:16px; width:32px; height:32px; border:1px solid #dcc9aa;
-  border-radius:50%; background:#fffaf1; color:#762638; font-size:21px;
+  position:static; display:grid; place-items:center; width:44px; height:44px;
+  padding:0; border:0; background:transparent; color:#762638; box-shadow:none;
+  border-radius:8px; transform:none;
 }
+#desktopShare.tikTokPreview .modal-close:hover { color:#b42b38; }
 @media(max-width:480px) {
   #desktopShare.tikTokPreview {
     width:min(84vw,340px); max-height:min(500px,calc(100vh - 24px));
     max-height:min(500px,calc(100dvh - 24px)); padding:16px 12px 18px;
   }
-  #desktopShare.tikTokPreview #previewTitle { margin-bottom:10px; }
   #desktopShare.tikTokPreview #previewImage canvas[height="1440"] {
     width:186px; max-width:100%; max-height:none;
   }
