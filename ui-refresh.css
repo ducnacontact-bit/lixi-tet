@@ -773,7 +773,10 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   margin:14px 0 0; color:inherit; font:500 clamp(28px,6vw,38px)/1.28 var(--display-vi,Georgia,serif);
 }
 .paper-peel-copy p { margin:10px 0; font:italic clamp(15px,4vw,18px) Georgia,serif; }
-.paper-peel-copy small { position:absolute; bottom:12%; color:#f3d7a7; font-size:11px; letter-spacing:.04em; }
+.paper-peel-copy small {
+  position:absolute; bottom:12%; inset-inline:10%; text-align:center;
+  text-wrap:balance; color:#f3d7a7; font-size:11px; line-height:1.5; letter-spacing:.04em;
+}
 .paper-back {
   inset:0; transform-origin:0 0;
   background:linear-gradient(var(--angle),#481020 var(--edge),
@@ -845,7 +848,7 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .gift-code b { letter-spacing:.15em; margin-left:6px; color:#892536; }
 #shareNote { color:#713837; font-size:13px; line-height:1.6; }
 .share-label { margin:12px 0 0; font-size:12px; font-weight:600; color:#765448; }
-.reward-result .modal-actions { display:grid; grid-template-columns:1fr 1.15fr; margin-top:8px; gap:7px; }
+.reward-result .modal-actions { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); margin-top:8px; gap:7px; }
 .reward-result #downloadResult { grid-column:1/-1; }
 #shareTikTok { color:#802637; background:#faecd8; border:1px solid #e3c8a2; }
 #shareTikTok:hover { background:#f5ddbd; }
@@ -872,7 +875,6 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   .recipient-wish .modal-message { font-size:14px; }
 }
 
-@media(max-width:360px) { .reward-result .modal-actions { grid-template-columns:1fr; } }
 
 /* Kết quả gieo quẻ: một tờ giấy gọn, dễ đọc. */
 #resultModal:not(.reward-result) .result-modal {
@@ -1335,9 +1337,10 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
 #desktopShare .preview-actions button { border-radius:12px; min-height:44px; padding:10px 14px; font-size:13px; }
 #desktopShare .preview-actions button[hidden] { display:none; }
 
-.reward-result .modal-actions { grid-template-columns:1.15fr 1fr; }
-.reward-result .modal-actions :is(#shareFacebook,#shareTikTok) { padding-inline:4px; font-size:clamp(11px,3vw,12px); }
-@media(max-width:360px){.reward-result .modal-actions { grid-template-columns:1fr; }}
+.reward-result .modal-actions :is(#shareFacebook,#shareTikTok) {
+  min-width:0; padding-inline:4px; font-size:clamp(11px,3vw,12px);
+  white-space:normal; text-wrap:balance;
+}
 
 #desktopShare.tikTokPreview {
   width:min(84vw,340px); box-sizing:border-box; max-height:min(500px,calc(100vh - 32px));
