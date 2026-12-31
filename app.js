@@ -928,8 +928,10 @@ async function storyCanvas() {
   canvas.height = 1440;
   const ctx = canvas.getContext('2d');
   const read = (selector, fallback) => $('#modalContent ' + selector)?.textContent.trim() || fallback;
-  const heading = read('.eyebrow', 'Phong bao Lộc · Đinh Mùi 2027');
-  const greeting = read('.recipient-wish strong', 'Đức gửi tặng ' + recipient);
+  const reward = rewardShare;
+  const heading = read('.eyebrow', reward ? 'Phong bao Lộc · Đinh Mùi 2027' : 'Lá quẻ đầu năm');
+  const title = read('.modal-title', reward?.title || 'Lá quẻ đầu năm');
+  const greeting = reward ? read('.recipient-wish strong', 'Đức gửi tặng ' + recipient) : 'Lời nhắn đầu năm';
   const wish = read('.modal-message', reward?.message || latestResult);
   const mai = new Image();
   mai.src = appPath('/images/bo-background-li-xi-tet/02-envelope-background.png');
@@ -986,7 +988,7 @@ async function storyCanvas() {
     line(title, 525, 'italic 500 70px "Noto Serif", Georgia, serif', '#7c1a29', 900);
   } else {
     line(title, 435, '600 100px "Noto Serif", Georgia, serif', '#821f2e', 920);
-    line('?', 545, '64px Georgia', '#bc9251');
+    line('✦', 545, '64px Georgia', '#bc9251');
   }
 
   const scroll = ctx.createLinearGradient(76, 0, 1004, 0);
@@ -1112,7 +1114,10 @@ async function previewGift(platform) {
 
 for (const platform of ['Facebook', 'TikTok']) {
   $('#share' + platform).addEventListener('click', () => {
-    previewGift(platform).catch(() => toast('Chưa tạo được ảnh. Bạn thử lại nhé.'));
+    previewGift(platform).catch(error => {
+      console.error('Lỗi tạo ảnh chia sẻ', error);
+      toast('Chưa tạo được ảnh. Bạn thử lại nhé.');
+    });
   });
 }
 if (testShare) {
