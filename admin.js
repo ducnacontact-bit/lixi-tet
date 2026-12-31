@@ -85,6 +85,33 @@ function labelRows(selector) {
 }
 
 const searchKey = value => String(value || '').normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLowerCase();
+let blessingPage = 0;
+function renderBlessings() {
+  const terms = searchKey($('#searchBlessings').value).trim().split(/\s+/).filter(Boolean);
+  const rows = (catalog.draws || []).filter(d => {
+    if (d.type !== 'lixi' || !d.blessing?.trim()) return false;
+    const text = searchKey([d.name, d.email, d.provider, d.blessing].join(' '));
+    return terms.every(term => text.includes(term));
+  });
+  const size = 6;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  blessingPage = Math.max(0, Math.min(blessingPage, pages - 1));
+  $('#blessingList').innerHTML = rows.slice(blessingPage * size, (blessingPage + 1) * size).map(d => {
+    const sender = d.name || d.email || d.provider || 'Người chơi';
+    const account = [d.email, d.provider].filter(value => value && value !== sender).join(' · ');
+    return `<li><div><strong>${escapeHTML(sender)}</strong>
+      ${account ? `<small>${escapeHTML(account)}</small>` : ''}
+      <small>Lượt #${escapeHTML(String(d.id))} · ${dateTime(d.created_at)}</small></div>
+      <blockquote>“${escapeHTML(d.blessing.trim())}”</blockquote></li>`;
+  }).join('') || `<li>${terms.length ? 'Không tìm thấy lời chúc phù hợp.' : 'Chưa có lời chúc nào.'}</li>`;
+  $('#blessingCount').textContent = `${rows.length} lời chúc · Trang ${blessingPage + 1}/${pages}`;
+  $('#prevBlessings').disabled = blessingPage === 0;
+  $('#nextBlessings').disabled = blessingPage + 1 >= pages;
+}
+$('#searchBlessings').oninput = () => { blessingPage = 0; renderBlessings(); };
+$('#prevBlessings').onclick = () => { blessingPage--; renderBlessings(); };
+$('#nextBlessings').onclick = () => { blessingPage++; renderBlessings(); };
+
 function renderDraws() {
   const words = searchKey($('#searchDraws').value).trim().split(/\s+/).filter(Boolean);
   const matches = catalog.draws.filter(d => {
@@ -128,6 +155,7 @@ async function loadDashboard(addedKind) {
     renderItems(kind, addedKind === kind ? Infinity : itemPages[kind]);
   }
   renderDraws();
+  renderBlessings();
   await loadPayouts();
 }
 

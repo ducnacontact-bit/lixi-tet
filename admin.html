@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="images/lixi-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="images/lixi-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="images/lixi-512.png" />
-  <link rel="stylesheet" href="admin.css?v=20261226-17" />
+  <link rel="stylesheet" href="admin.css?v=20261226-18" />
 </head>
 <body>
   <main class="admin-shell">
@@ -45,6 +45,7 @@
           <a href="admin#rewardsSection"><span>03</span> Kho phong bao</a>
           <a href="admin#fortunesSection"><span>04</span> Quẻ đầu năm</a>
           <a href="admin#activitySection"><span>05</span> Lịch sử lượt chơi</a>
+          <a href="admin#blessingsSection"><span>06</span> Lời chúc gửi Đức</a>
         </nav>
         <div class="sidebar-season"><span>ĐINH MÙI · 2027</span><p>Gieo điều lành.<br>Gửi lộc đến mọi người.</p></div>
       </aside>
@@ -135,6 +136,18 @@
         </div>
       </section>
       <div class="pager"><button class="button ghost" id="prevPage">‹ Trước</button><span id="pageInfo"></span><button class="button ghost" id="nextPage">Sau ›</button></div>
+      <section class="panel" id="blessingsSection" aria-labelledby="blessingsTitle">
+        <div class="panel-heading">
+          <div><p class="section-kicker">TỪ NGƯỜI NHẬN LÌ XÌ</p><h2 id="blessingsTitle">Lời chúc gửi Đức</h2></div>
+          <input type="search" id="searchBlessings" placeholder="Tìm tên, email, lời chúc…" aria-label="Tìm lời chúc theo tên, email hoặc nội dung">
+        </div>
+        <ul id="blessingList"></ul>
+        <nav class="pager" aria-label="Phân trang lời chúc">
+          <button class="button ghost" id="prevBlessings" type="button">‹ Trước</button>
+          <span id="blessingCount" aria-live="polite"></span>
+          <button class="button ghost" id="nextBlessings" type="button">Sau ›</button>
+        </nav>
+      </section>
       <footer class="admin-footer"><span>Lộc Đầu Xuân</span><span>Một mùa xuân thật đẹp đang chờ · 2027</span></footer>
       </div>
     </section>
@@ -154,6 +167,6 @@
     <p class="qr-footnote">QR được tạo qua VietQR.io bằng thông tin nhận tiền. Quét mã, kiểm tra tên người nhận rồi xác nhận trong ứng dụng ngân hàng. Chuyển thành công xong hãy đánh dấu đã chuyển ở danh sách.</p>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/lixi-tet/admin.js?v=20261226-21" onerror="this.onerror=null;this.src='/admin.js?v=20261226-21'"></script>
+  <script src="/lixi-tet/admin.js?v=20261226-22" onerror="this.onerror=null;this.src='/admin.js?v=20261226-22'"></script>
 </body>
 </html>
