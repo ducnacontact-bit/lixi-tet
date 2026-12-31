@@ -391,19 +391,43 @@ th { color:#7c6650; font-size:10px; }
 .panel td button.delete-payout { color:#a44d51; background:#fff7f2; border-color:#e8cbc4; }
 .panel td button.delete-payout:hover { background:#f9e9e0; color:#8a2d3d; }
 #blessingsSection .panel-heading { flex-wrap:wrap; gap:14px; }
-#searchBlessings { width:min(100%,310px); min-width:0; }
-#blessingList { list-style:none; padding:0; margin:0; }
-#blessingList li {
-  display:grid; grid-template-columns:minmax(0,30%) minmax(0,1fr);
-  align-items:center; gap:24px; padding:18px 0; overflow-wrap:anywhere;
-  color:#482e29; font-size:14px; line-height:1.55;
+#searchBlessings { width:min(100%,310px); min-width:0; min-height:44px; border-radius:12px; }
+#blessingList {
+  list-style:none; padding:0; margin:18px 0 0; display:grid; gap:16px;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));
 }
-#blessingList li + li { border-top:1px solid #ebdecd; }
-#blessingList small { display:block; margin-top:3px; color:#735946; font-size:12px; }
-#blessingList blockquote { margin:0; color:#802637; font-size:15px; line-height:1.7; white-space:pre-wrap; }
-#blessingsSection .pager button { min-height:42px; }
+#blessingList li:not(.wish-card) { grid-column:1/-1; padding:28px 0; color:#735946; text-align:center; }
+.wish-card {
+  min-width:0; overflow-wrap:anywhere; display:flex; flex-direction:column;
+  padding:20px; border-radius:16px; border:1px solid #ecd9bd;
+  background:radial-gradient(ellipse at right top,#ffedcd88,transparent 55%),#fffbf4;
+  box-shadow:0 4px 12px #6b301009;
+}
+.wish-sender { display:flex; align-items:center; gap:12px; color:#432628; font-size:15px; line-height:1.45; }
+.wish-sender > span {
+  display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:50%;
+  color:#ffedbf; background:#812638; font:600 18px Georgia,serif;
+}
+.wish-sender small { display:block; margin-top:3px; color:#745a48; font-size:12px; }
+.wish-card blockquote {
+  position:relative; margin:20px 0; padding-left:30px; color:#692132;
+  font:italic 17px/1.6 Georgia,serif; white-space:pre-wrap;
+}
+.wish-card blockquote::before { content:"“"; position:absolute; left:0; top:-5px; font:46px/1 Georgia,serif; color:#bc873d; }
+.wish-meta {
+  margin-top:auto; padding-top:12px; border-top:1px solid #eadcc7;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;
+  font-size:12px; font-variant-numeric:tabular-nums; color:#735946;
+}
+.wish-meta span:first-child { font-weight:600; color:#87283d; }
+#blessingsSection .pager { font-size:12px; flex-wrap:wrap; }
+#blessingsSection .pager button { min-height:44px; font-size:12px; }
 @media(max-width:700px) {
-  #blessingList li { grid-template-columns:minmax(0,1fr); gap:8px; }
+  #blessingList { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .wish-card { padding:16px; }
+  .wish-card blockquote { margin:16px 0; font-size:16px; }
+  #blessingsSection .pager { font-size:11px; }
+  #blessingsSection .pager button { padding-inline:7px; font-size:11px; }
   #searchBlessings { width:100%; }
 }
 @keyframes admin-qr-spin { to { transform:rotate(360deg); } }

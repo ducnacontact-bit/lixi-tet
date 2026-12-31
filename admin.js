@@ -99,10 +99,14 @@ function renderBlessings() {
   $('#blessingList').innerHTML = rows.slice(blessingPage * size, (blessingPage + 1) * size).map(d => {
     const sender = d.name || d.email || d.provider || 'Người chơi';
     const account = [d.email, d.provider].filter(value => value && value !== sender).join(' · ');
-    return `<li><div><strong>${escapeHTML(sender)}</strong>
+    const initial = Array.from(sender.trim().split(/\s+/).pop())[0] || '✦';
+    return `<li class="wish-card"><div class="wish-sender">
+      <span aria-hidden="true">${escapeHTML(initial.toUpperCase())}</span>
+      <div><strong>${escapeHTML(sender)}</strong>
       ${account ? `<small>${escapeHTML(account)}</small>` : ''}
-      <small>Lượt #${escapeHTML(String(d.id))} · ${dateTime(d.created_at)}</small></div>
-      <blockquote>“${escapeHTML(d.blessing.trim())}”</blockquote></li>`;
+      </div></div>
+      <blockquote>${escapeHTML(d.blessing.trim())}</blockquote>
+      <div class="wish-meta"><span>Lượt #${escapeHTML(String(d.id))}</span><span>${dateTime(d.created_at)}</span></div></li>`;
   }).join('') || `<li>${terms.length ? 'Không tìm thấy lời chúc phù hợp.' : 'Chưa có lời chúc nào.'}</li>`;
   $('#blessingCount').textContent = `${rows.length} lời chúc · Trang ${blessingPage + 1}/${pages}`;
   $('#prevBlessings').disabled = blessingPage === 0;
