@@ -755,19 +755,36 @@ async function loadHistory() {
   const list = $("#historyList");
   list.innerHTML = [["lixi", "Lì xì"], ["fortune", "Gieo quẻ"]].map(([type, label]) => {
     const rows = items.filter(item => item.type === type);
+    const pages = [];
+    for (let i = 0; i < rows.length; i += 3) {
+      pages.push(`<ol start="${i + 1}">${rows.slice(i, i + 3).map(historyRow).join("")}</ol>`);
+    }
+    const controls = pages.length > 1 ? `<div class="activity-controls">
+      <button type="button" aria-label="Trang trước của ${label}" aria-controls="recent-${type}" disabled>‹</button>
+      <span aria-live="polite">1 / ${pages.length}</span>
+      <button type="button" aria-label="Trang sau của ${label}" aria-controls="recent-${type}">›</button>
+    </div>` : "";
     return `<section class="activity-group activity-${type}">
-      <h3>${label}</h3>
-      ${rows.length ? `<ol id="recent-${type}">${rows.map(historyRow).join("")}</ol>`
+      <div class="activity-heading"><h3>${label}</h3>${controls}</div>
+      ${rows.length ? `<div class="activity-pages" id="recent-${type}" role="region" aria-label="${label}">${pages.join("")}</div>`
         : `<p>Chưa có lượt ${type === "lixi" ? "nhận lì xì" : "gieo quẻ"} gần đây.</p>`}
-      ${rows.length > 3 ? `<button type="button" aria-expanded="false" aria-controls="recent-${type}">Xem thêm</button>` : ""}
     </section>`;
   }).join("");
-  for (const button of list.querySelectorAll("button")) {
-    button.onclick = () => {
-      const expanded = button.closest("section").classList.toggle("expanded");
-      button.setAttribute("aria-expanded", String(expanded));
-      button.textContent = expanded ? "Thu gọn" : "Xem thêm";
+  for (const controls of list.querySelectorAll(".activity-controls")) {
+    const track = controls.closest("section").querySelector(".activity-pages");
+    const [prev, next] = controls.querySelectorAll("button");
+    const count = track.children.length;
+    let page = 0;
+    track.onscroll = () => {
+      const index = Math.round(track.scrollLeft / track.clientWidth);
+      if (index === page || index < 0 || index >= count) return;
+      page = index;
+      prev.disabled = page === 0;
+      next.disabled = page === count - 1;
+      controls.querySelector("span").textContent = `${page + 1} / ${count}`;
     };
+    prev.onclick = () => track.scrollTo({ left: (page - 1) * track.clientWidth });
+    next.onclick = () => track.scrollTo({ left: (page + 1) * track.clientWidth });
   }
 }
 

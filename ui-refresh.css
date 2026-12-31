@@ -623,12 +623,26 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 }
 .activity-group h3::before { content:"✦"; color:#b27a32; font-size:17px; }
 .activity-group h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,#ca994b99,transparent); }
-.activity-group ol { list-style:none; margin:0; padding:0; }
+.activity-heading,.activity-controls { display:flex; align-items:center; gap:8px; }
+.activity-heading { min-height:44px; }
+.activity-heading h3 { flex:1; margin:0; }
+.activity-controls { gap:0; color:#75564b; font-size:12px; font-variant-numeric:tabular-nums; }
+.activity-pages {
+  display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain; scrollbar-width:none;
+}
+.activity-pages::-webkit-scrollbar { display:none; }
+@media(prefers-reduced-motion:no-preference) {
+  .activity-pages { scroll-behavior:smooth; }
+}
+.activity-group ol {
+  list-style:none; margin:0; padding:0; min-width:0; flex:0 0 100%;
+  scroll-snap-align:start; scroll-snap-stop:always;
+}
 .activity-group li {
   display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr);
   align-items:center; gap:6px 12px; padding:17px 0; font-size:14px; line-height:1.5;
 }
-.activity-group:not(.expanded) li:nth-child(n+4) { display:none; }
 .activity-group li + li { border-top:1px solid #a56a3726; }
 .activity-group i {
   display:grid; place-items:center; width:38px; aspect-ratio:1; border-radius:50%;
@@ -640,8 +654,9 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 .activity-group small { display:block; margin-top:3px; color:#75564b; font-size:12px; }
 .activity-group p { grid-column:1/-1; font-size:14px; line-height:1.55; }
 .activity-group li p { grid-column:2/-1; margin:0; color:#725044; font:italic 14px/1.6 var(--display-vi,Georgia,serif); }
-.activity-group button { background:none; border:0; color:#872337; min-height:44px; padding:0 4px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
-.activity-group button:hover { text-decoration:underline; }
+.activity-controls button { background:none; border:0; color:var(--accent); width:44px; height:44px; padding:0; font:26px/1 Arial,sans-serif; cursor:pointer; }
+.activity-controls button:disabled { opacity:.3; cursor:default; }
+.activity-controls button:enabled:hover { background:var(--tint); border-radius:50%; }
 @media(max-width:760px) {
   #historyList { grid-template-columns:1fr; }
   #history { padding-block:26px; }
