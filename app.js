@@ -426,11 +426,10 @@ function openModal(content, reward = null) {
   paperPeelCleanup = null;
   rewardShare = reward;
   $("#modalContent").innerHTML = content;
-  $('#downloadResult').textContent = reward ? 'Nhập STK để nhận lì xì' : 'Tải kết quả ↓';
+  $("#downloadResult").hidden = !reward;
   $("#resultModal").classList.toggle("reward-result", Boolean(reward));
-  $("#copyResult").hidden = Boolean(reward);
-  $("#shareTikTok").hidden = !reward;
-  $("#shareFacebook").hidden = !reward;
+  $("#shareTikTok").hidden = false;
+  $("#shareFacebook").hidden = false;
   $("#resultModal").hidden = false;
   if (reward) setupRewardPaperPeel();
   $("#closeModal").focus({ preventScroll: true });
@@ -923,45 +922,6 @@ function setupCanvas() {
   });
   requestAnimationFrame(draw);
 }
-function resultCanvas() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  const ctx = canvas.getContext("2d");
-  const font = "32px Arial";
-  ctx.font = font;
-  const lines = [];
-  for (const word of (rewardShare?.message || latestResult).split(/\s+/)) {
-    const next = [lines.at(-1), word].filter(Boolean).join(" ");
-    if (!lines.length || ctx.measureText(next).width > 990) lines.push(word);
-    else lines[lines.length - 1] = next;
-  }
-  canvas.height = Math.max(760, 530 + lines.length * 48);
-  ctx.fillStyle = "#741c2b";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#f0d28a";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(30, 30, 1140, canvas.height - 60);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#f0d28a";
-  ctx.font = '600 32px "Noto Serif", "Times New Roman", serif';
-  ctx.fillText("✿  LỘC ĐẦU XUÂN  ✿", 600, 133);
-  ctx.font = "bold 84px Georgia";
-  if (rewardShare) ctx.fillText(money(rewardShare.amount), 600, 275, 1000);
-  ctx.fillStyle = "#fff8eb";
-  ctx.font = '600 48px "Noto Serif", "Times New Roman", serif';
-  ctx.fillText(
-    rewardShare?.title || "Lời chúc dành cho bạn",
-    600,
-    rewardShare ? 365 : 265,
-    1000,
-  );
-  ctx.font = font;
-  lines.forEach((line, i) =>
-    ctx.fillText(line, 600, (rewardShare ? 470 : 380) + i * 48, 1000),
-  );
-  return canvas;
-}
-
 async function storyCanvas() {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -970,7 +930,7 @@ async function storyCanvas() {
   const read = (selector, fallback) => $('#modalContent ' + selector)?.textContent.trim() || fallback;
   const heading = read('.eyebrow', 'Phong bao Lộc · Đinh Mùi 2027');
   const greeting = read('.recipient-wish strong', 'Đức gửi tặng ' + recipient);
-  const wish = read('.modal-message', rewardShare.message || latestResult);
+  const wish = read('.modal-message', reward?.message || latestResult);
   const mai = new Image();
   mai.src = appPath('/images/bo-background-li-xi-tet/02-envelope-background.png');
   const seal = new Image();
@@ -1021,8 +981,13 @@ async function storyCanvas() {
   if (sealReady) ctx.drawImage(seal, 494, 87, 92, 92);
   else line('✦', 153, '56px Georgia', '#f8dfa6');
   line(heading.toUpperCase(), 270, '700 31px "Be Vietnam Pro", Arial, sans-serif', '#846443', 880);
-  line(money(rewardShare.amount), 430, '500 153px "Noto Serif", Georgia, serif', '#821f2e', 890);
-  line(rewardShare.title, 525, 'italic 500 70px "Noto Serif", Georgia, serif', '#7c1a29', 900);
+  if (reward) {
+    line(money(reward.amount), 430, '500 153px "Noto Serif", Georgia, serif', '#821f2e', 890);
+    line(title, 525, 'italic 500 70px "Noto Serif", Georgia, serif', '#7c1a29', 900);
+  } else {
+    line(title, 435, '600 100px "Noto Serif", Georgia, serif', '#821f2e', 920);
+    line('?', 545, '64px Georgia', '#bc9251');
+  }
 
   const scroll = ctx.createLinearGradient(76, 0, 1004, 0);
   scroll.addColorStop(0, '#ede0c9');
@@ -1090,16 +1055,13 @@ function saveCard(canvas, name) {
   link.click();
 }
 
-function downloadResult() {
-  saveCard(resultCanvas(), "loc-dau-xuan.png");
-}
-
 const testShare = new URLSearchParams(location.search).has("test-share");
 
 async function previewGift(platform) {
   const dialog = $("#desktopShare");
   dialog.classList.add('tikTokPreview');
   dialog.addEventListener('close', () => dialog.classList.remove('tikTokPreview'), {once:true});
+  const filename = rewardShare ? 'tin-loc-dau-xuan.png' : 'la-que-dau-nam.png';
   const canvas = await storyCanvas();
   if ($('#resultModal').hidden || dialog.open) return;
   $("#previewTitle").textContent =
@@ -1107,7 +1069,7 @@ async function previewGift(platform) {
   $("#previewImage").replaceChildren(canvas);
   $("#previewHelp").textContent =
     "Lưu ảnh rồi chọn ảnh trong ứng dụng " + platform + " để đăng.";
-  const save = () => saveCard(canvas, "tin-loc-dau-xuan.png");
+  const save = () => saveCard(canvas, filename);
   $("#savePreview").onclick = save;
   $("#sendPreview").textContent = "Tải ảnh và mở " + platform + " ↗";
   $("#sendPreview").onclick = () => {
@@ -1130,7 +1092,7 @@ async function previewGift(platform) {
       const blob = await new Promise((resolve) => canvas.toBlob(resolve));
       if (!blob) throw Error("PNG");
       const files = [
-        new File([blob], "loc-dau-xuan.png", { type: "image/png" }),
+        new File([blob], filename, { type: "image/png" }),
       ];
       if (!navigator.canShare({ files })) throw Error("PNG");
       await navigator.share({ files });
@@ -1266,15 +1228,7 @@ $("#closeModal").addEventListener("click", closeModal);
 $("#resultModal").addEventListener("click", (event) => {
   if (event.target.id === "resultModal") closeModal();
 });
-$("#copyResult").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(latestResult);
-    toast("Đã copy lời chúc");
-  } catch {
-    toast("Trình duyệt không cho phép copy");
-  }
-});
-$("#downloadResult").addEventListener("click", () => rewardShare ? showPayouts() : downloadResult());
+$("#downloadResult").addEventListener("click", () => { if (rewardShare) showPayouts(); });
 $("#clearHistory").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   button.classList.add("is-loading");

@@ -933,14 +933,12 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
   min-height:46px; padding:10px 12px; border-radius:10px;
   box-shadow:none; font:600 13px/1.4 'Be Vietnam Pro',sans-serif;
 }
-#resultModal:not(.reward-result) #copyResult {
-  border:1px solid #d6bd99; background:#fffaf1; color:#792638;
+#resultModal:not(.reward-result) .modal-actions button {
+  min-width:0; white-space:normal; line-height:1.4; text-wrap:balance;
 }
-#resultModal:not(.reward-result) #downloadResult {
-  border:1px solid #792638; background:#792638; color:#fff9ec;
+@media(max-width:360px) {
+  #resultModal:not(.reward-result) .modal-actions { grid-template-columns:1fr; }
 }
-#resultModal:not(.reward-result) #copyResult:hover { background:#f6ebd9; }
-#resultModal:not(.reward-result) #downloadResult:hover { background:#62202d; }
 @media(max-width:480px) {
   #resultModal:not(.reward-result) .result-modal { padding:30px 23px 24px; }
   #resultModal:not(.reward-result) .modal-flower { margin-bottom:14px; }
