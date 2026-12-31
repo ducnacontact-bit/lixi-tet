@@ -864,15 +864,24 @@ body:has(#resultModal.reward-result:not([hidden])) { overflow:hidden; }
 .shared-gift h1 { font: bold 30px/1.35 Georgia,serif; }
 .shared-gift a { background:#861e2b; color:white; text-decoration:none; padding:0 22px; }
 @media(max-width:480px) {
-  #resultModal.reward-result .result-modal { padding:18px 13px 16px; }
+  #resultModal.reward-result .result-modal {
+    padding:18px 13px 16px;
+  }
   #resultModal.reward-result .result-modal.peeling {
-    height:min(450px, calc(100vh - 64px));
-    height:min(450px, calc(100dvh - 64px));
+    height:auto; min-height:0; aspect-ratio:340 / 450;
+    max-height:calc(100vh - 64px);
+    max-height:calc(100dvh - 64px);
   }
   .reward-result .modal-actions button { padding:8px 4px; font-size:12px; }
   .reward-result .modal-flower { width:36px; height:36px; margin-bottom:8px; }
   .recipient-wish { margin:14px 2px 12px; padding:12px 13px; }
   .recipient-wish .modal-message { font-size:14px; }
+}
+@media(max-width:390px) {
+  #resultModal.reward-result .result-modal { padding-block:12px; }
+  .reward-result .recipient-wish { margin-block:8px; padding-block:8px; }
+  .reward-result .share-label { margin-top:6px; }
+  .reward-result .recipient-wish .modal-message { line-height:1.4; }
 }
 
 
