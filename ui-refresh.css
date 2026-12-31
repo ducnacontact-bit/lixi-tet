@@ -611,32 +611,50 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 }
 
 /* Lịch sử lượt chơi */
-#history { padding:32px 0 20px; border-block:1px solid #a6553124; background:#fff8ed70; }
+#history { padding:52px 0 42px; background:linear-gradient(180deg,transparent,#f8e8d577); }
 #history .section-shell { max-width:1000px; }
 #historyList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 6%; }
 .activity-group { min-width:0; color:#583a32; overflow-wrap:anywhere; }
-.activity-group h3 { margin:0; color:#812638; font:600 21px/1.5 var(--display-vi,Georgia,serif); }
-.activity-group h3::before { content:"✦"; color:#b27a32; font-size:16px; margin-right:9px; }
+.activity-group { --accent:#862536; --tint:#f8deda; }
+.activity-fortune { --accent:#336052; --tint:#deebe1; }
+.activity-group h3 {
+  display:flex; align-items:center; gap:12px; margin:0 0 6px; color:var(--accent);
+  font:700 13px/1.5 'Be Vietnam Pro',sans-serif; letter-spacing:.14em; text-transform:uppercase;
+}
+.activity-group h3::before { content:"✦"; color:#b27a32; font-size:17px; }
+.activity-group h3::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,#ca994b99,transparent); }
 .activity-group ol { list-style:none; margin:0; padding:0; }
 .activity-group li {
-  display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  gap:4px 12px; padding:15px 0; font-size:14px; line-height:1.5;
+  display:grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr);
+  align-items:center; gap:6px 12px; padding:17px 0; font-size:14px; line-height:1.5;
 }
 .activity-group:not(.expanded) li:nth-child(n+4) { display:none; }
 .activity-group li + li { border-top:1px solid #a56a3726; }
-.activity-group b,.activity-group small { text-align:right; }
-.activity-group b { color:#872337; font-variant-numeric:tabular-nums; }
-.activity-group span,.activity-group small { color:#75564b; font-size:12px; }
+.activity-group i {
+  display:grid; place-items:center; width:38px; aspect-ratio:1; border-radius:50%;
+  background:var(--tint); color:var(--accent); font:600 17px var(--display-vi,Georgia,serif);
+}
+.activity-group strong { font-weight:600; color:#452c29; }
+.activity-result { text-align:right; color:var(--accent); }
+.activity-result b { font:600 17px/1.4 var(--display-vi,Georgia,serif); font-variant-numeric:tabular-nums; }
+.activity-group small { display:block; margin-top:3px; color:#75564b; font-size:12px; }
 .activity-group p { grid-column:1/-1; font-size:14px; line-height:1.55; }
-.activity-group li p { margin:4px 0 0; font-style:italic; }
+.activity-group li p { grid-column:2/-1; margin:0; color:#725044; font:italic 14px/1.6 var(--display-vi,Georgia,serif); }
 .activity-group button { background:none; border:0; color:#872337; min-height:44px; padding:0 4px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .activity-group button:hover { text-decoration:underline; }
 @media(max-width:760px) {
   #historyList { grid-template-columns:1fr; }
   #history { padding-block:26px; }
 }
-#history .history-heading { display:flex; flex-flow:row nowrap; justify-content:space-between; text-align:left; margin-bottom:16px; }
-#historyTitle { font-size:clamp(22px, 4vw, 28px); margin:0; }
+#history .history-heading { display:flex; flex-flow:row nowrap; justify-content:space-between; text-align:left; margin-bottom:24px; }
+#historyTitle { font-size:clamp(22px, 6vw, 38px); margin:0; color:#432630; letter-spacing:-.035em; }
+@media(max-width:480px) {
+  .activity-group li { gap:6px 9px; padding:14px 0; font-size:13px; }
+  .activity-group i { width:32px; font-size:15px; }
+  .activity-result b { font-size:15px; }
+  .activity-group small { font-size:11px; }
+  #history #clearHistory { padding-inline:3px; }
+}
 #clearHistory, #history .history-arrow {
   display:inline-flex; align-items:center; justify-content:center; min-height:42px;
   border:0; background:transparent; color:#86534a; cursor:pointer; transition:color .2s, background .2s;

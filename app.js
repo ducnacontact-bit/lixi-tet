@@ -738,9 +738,14 @@ function historyRow(item) {
   const date = new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(stamp) ? stamp : stamp + "Z");
   const result = item.type === "lixi" ? money(item.item_value) : item.item_title;
   const detail = item.type === "lixi" ? item.item_title : item.item_value;
+  const initial = Array.from(actor.trim().split(/\s+/).pop())[0] || "✦";
+  const when = date.toLocaleString("vi-VN", {
+    hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit"
+  });
   return `<li>
-    <strong>${escapeHTML(actor)}</strong><b>${escapeHTML(result)}</b>
-    <span>${escapeHTML(detail)}</span><small>${date.toLocaleString("vi-VN")}</small>
+    <i aria-hidden="true">${escapeHTML(initial.toUpperCase())}</i>
+    <div><strong>${escapeHTML(actor)}</strong><small title="${date.toLocaleString("vi-VN")}">${when}</small></div>
+    <div class="activity-result"><b>${escapeHTML(result)}</b><small>${escapeHTML(detail)}</small></div>
     ${item.blessing ? `<p>“${escapeHTML(item.blessing)}”</p>` : ""}
   </li>`;
 }
@@ -750,7 +755,7 @@ async function loadHistory() {
   const list = $("#historyList");
   list.innerHTML = [["lixi", "Lì xì"], ["fortune", "Gieo quẻ"]].map(([type, label]) => {
     const rows = items.filter(item => item.type === type);
-    return `<section class="activity-group">
+    return `<section class="activity-group activity-${type}">
       <h3>${label}</h3>
       ${rows.length ? `<ol id="recent-${type}">${rows.map(historyRow).join("")}</ol>`
         : `<p>Chưa có lượt ${type === "lixi" ? "nhận lì xì" : "gieo quẻ"} gần đây.</p>`}
