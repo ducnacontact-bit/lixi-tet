@@ -1410,3 +1410,53 @@ html::-webkit-scrollbar,#payoutDialog::-webkit-scrollbar,#blessingGate::-webkit-
   #desktopShare.tikTokPreview .preview-actions { grid-template-columns:1fr; }
   #desktopShare.tikTokPreview #previewImage canvas[height="1440"] { width:150px; }
 }
+
+/* Player navigation */
+.topbar .main-nav {
+  gap:3px; padding:4px; border:1px solid #e8d3b4; border-radius:30px;
+  background:#fffbf3ed; box-shadow:0 4px 14px #71301609;
+}
+.topbar .main-nav a {
+  display:flex; align-items:center; gap:8px; min-height:44px;
+  padding:0 clamp(12px,1.3vw,20px); border-radius:24px;
+  color:#602b31; font-weight:600; transition:background-color .18s;
+}
+.topbar .main-nav svg {
+  width:19px; height:19px; fill:none; stroke:#a1333c;
+  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+}
+.topbar .main-nav a::after { content:none; }
+.topbar .main-nav a:is(:hover,:focus-visible,:active) { background:#f9e9d2; color:#801c30; }
+.topbar :is(.account-login,.account-logout) {
+  min-height:44px; color:#fffaf1; background:#812638; border-color:#812638;
+}
+.topbar :is(.account-login,.account-logout):hover { background:#65192b; }
+@media(min-width:1000px) {
+  .topbar { display:grid; grid-template-columns:1fr auto 1fr; }
+  .topbar .brand { justify-self:start; }
+  .topbar .top-actions { justify-self:end; }
+}
+@media(max-width:860px) {
+  .topbar .main-nav {
+    top:calc(100% + 4px); border-radius:18px; padding:8px;
+    background:#fffbf3; box-shadow:0 16px 36px #52201624;
+  }
+  .topbar .main-nav a { min-height:50px; gap:13px; border-radius:12px; font-size:14px; }
+  .topbar .main-nav a::after {
+    content:''; position:static; margin-left:auto; width:6px; height:6px;
+    background:none; border:solid #af8051; border-width:1.5px 1.5px 0 0;
+    transform-origin:center; transform:rotate(45deg);
+  }
+  .topbar .mobile-menu {
+    position:relative; width:44px; height:44px; font-size:0;
+    border:1px solid #e4c9a6; background:#fffbf3; color:#802637;
+  }
+  .topbar .mobile-menu::before,.topbar .mobile-menu::after {
+    content:''; position:absolute; width:18px; height:2px; border-radius:2px;
+    background:currentColor; transform:translateY(-3px);
+  }
+  .topbar .mobile-menu::after { transform:translateY(3px); }
+  .topbar .mobile-menu[aria-expanded=true] { background:#f9e9d2; }
+  .topbar .mobile-menu[aria-expanded=true]::before { transform:rotate(45deg); }
+  .topbar .mobile-menu[aria-expanded=true]::after { transform:rotate(-45deg); }
+}
