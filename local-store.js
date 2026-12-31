@@ -12,7 +12,9 @@ export default function local(op, p = {}) {
     case 'fortunes':
       return db.all('SELECT * FROM ' + op + (p.all ? '' : ' WHERE active=1') + ' ORDER BY id');
     case 'preview': return db.get('SELECT * FROM rewards WHERE id=? AND active=1',[id]);
-    case 'history': return db.all('SELECT d.type,d.item_title,d.item_value,d.created_at,d.blessing,u.name user_name,u.provider user_provider FROM draws d LEFT JOIN users u ON u.id=d.user_id ORDER BY d.id DESC LIMIT 10');
+    case 'history': return db.all(`SELECT d.type,d.item_title,d.item_value,d.created_at,r.message reward_message,
+      u.name user_name,u.provider user_provider FROM draws d LEFT JOIN users u ON u.id=d.user_id
+      LEFT JOIN rewards r ON d.type='lixi' AND r.id=d.item_id ORDER BY d.id DESC LIMIT 10`);
     case 'reward': {
       if (db.get("SELECT 1 FROM draws WHERE type='lixi' AND unlocked=0 AND (user_id=? OR device_id=?)",[user,device])) return {error:'duplicate'};
       const gift = db.get('SELECT * FROM rewards WHERE active=1 AND stock>0 ORDER BY random() LIMIT 1');

@@ -92,9 +92,23 @@ const oauthConfig = {
 
 const requireAdmin = (req, res, next) => req.session.admin ? next() : res.status(401).json({ message: 'BĂ¡ÂºÂ¡n chĂ†Â°a Ă„â€˜Ă„Æ’ng nhĂ¡ÂºÂ­p admin.' });
 
-for (const op of ['rewards','fortunes','history']) {
+for (const op of ['rewards','fortunes']) {
   app.get('/api/' + op, route(async (req,res) => res.json(await store(op))));
 }
+app.get('/api/history', route(async (req,res) => {
+  const rows = await store('history');
+  // Older Supabase RPCs return the sender's blessing and no reward ID.
+  const needsLookup = rows.some(row => row.type === 'lixi' && !Object.hasOwn(row, 'reward_message'));
+  const gifts = needsLookup ? await store('rewards', {all:true}) : [];
+  res.json(rows.map(({blessing, ...row}) => {
+    if (row.type === 'lixi' && !Object.hasOwn(row, 'reward_message')) {
+      const matches = gifts.filter(gift => gift.title === row.item_title &&
+        Number(gift.amount) === Number(row.item_value));
+      row.reward_message = matches.length === 1 ? matches[0].message : null;
+    }
+    return row;
+  }));
+}));
 // Only public reward details belong in a Facebook preview.
 const shareOriginUrl = process.env.SHARE_ORIGIN ? new URL(process.env.SHARE_ORIGIN) : null;
 const shareOrigin = shareOriginUrl ? shareOriginUrl.origin : '';

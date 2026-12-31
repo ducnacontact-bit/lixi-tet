@@ -66,8 +66,9 @@ begin
   when 'preview' then select to_jsonb(r) into result from rewards r where active=1 and id=(p->>'id')::int;
   when 'history' then
     select coalesce(jsonb_agg(h order by h.id desc),'[]') into result from (
-      select d.id,d.type,d.item_title,d.item_value,d.created_at,d.blessing,u.name user_name,u.provider user_provider
-      from draws d left join users u on u.id=d.user_id order by d.id desc limit 10
+      select d.id,d.type,d.item_title,d.item_value,d.created_at,r.message reward_message,u.name user_name,u.provider user_provider
+      from draws d left join users u on u.id=d.user_id
+      left join rewards r on d.type='lixi' and r.id=d.item_id order by d.id desc limit 10
     ) h;
   when 'reward' then
     if exists(select 1 from draws where type='lixi' and not unlocked and (user_id=(p->>'user')::int or device_id=p->>'device')) then

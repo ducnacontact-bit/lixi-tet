@@ -377,7 +377,7 @@ async function drawReward(card, blessing) {
 function showRewardResult(card, reward) {
     const label = $('b', card).textContent;
     const wish =
-      reward.message.trim() || "Chúc bạn năm mới bình an, vạn sự như ý!";
+      rewardWish(reward.message);
     latestResult = `${reward.title}: ${money(reward.amount)}. ${wish}`;
     openModal(
       `
@@ -731,7 +731,12 @@ async function drawFortune() {
   }
 }
 
+function rewardWish(message) {
+  return message?.trim() || "Chúc bạn năm mới bình an, vạn sự như ý!";
+}
+
 function historyRow(item) {
+  const wish = item.type === "lixi" && item.reward_message != null ? rewardWish(item.reward_message) : "";
   const actor = item.user_name || item.user_email ||
     (item.user_provider ? `Tài khoản ${item.user_provider}` : "Người chơi");
   const stamp = String(item.created_at);
@@ -746,7 +751,7 @@ function historyRow(item) {
     <i aria-hidden="true">${escapeHTML(initial.toUpperCase())}</i>
     <div><strong>${escapeHTML(actor)}</strong><small title="${date.toLocaleString("vi-VN")}">${when}</small></div>
     <div class="activity-result"><b>${escapeHTML(result)}</b><small>${escapeHTML(detail)}</small></div>
-    ${item.blessing ? `<p>“${escapeHTML(item.blessing)}”</p>` : ""}
+    ${wish ? `<p>“${escapeHTML(wish)}”</p>` : ""}
   </li>`;
 }
 
