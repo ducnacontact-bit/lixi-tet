@@ -755,6 +755,8 @@ function historyRow(item) {
   </li>`;
 }
 
+let historyTimer;
+const historyMotion = matchMedia("(prefers-reduced-motion: reduce)");
 async function loadHistory() {
   const items = await api("/api/history");
   const list = $("#historyList");
@@ -766,8 +768,9 @@ async function loadHistory() {
     }
     const controls = pages.length > 1 ? `<div class="activity-controls">
       <button type="button" aria-label="Trang trước của ${label}" aria-controls="recent-${type}" disabled>‹</button>
-      <span aria-live="polite">1 / ${pages.length}</span>
+      <span>1 / ${pages.length}</span>
       <button type="button" aria-label="Trang sau của ${label}" aria-controls="recent-${type}">›</button>
+      <button type="button" class="activity-pause" aria-controls="recent-${type}"></button>
     </div>` : "";
     return `<section class="activity-group activity-${type}">
       <div class="activity-heading"><h3>${label}</h3>${controls}</div>
@@ -775,9 +778,23 @@ async function loadHistory() {
         : `<p>Chưa có lượt ${type === "lixi" ? "nhận lì xì" : "gieo quẻ"} gần đây.</p>`}
     </section>`;
   }).join("");
+  clearInterval(historyTimer);
+  const sliders = [];
   for (const controls of list.querySelectorAll(".activity-controls")) {
     const track = controls.closest("section").querySelector(".activity-pages");
-    const [prev, next] = controls.querySelectorAll("button");
+    const [prev, next, toggle] = controls.querySelectorAll("button");
+    const label = track.getAttribute("aria-label");
+    let paused = historyMotion.matches;
+    let resumeAt = 0;
+    const updateToggle = () => {
+      toggle.textContent = paused ? "▶" : "Ⅱ";
+      toggle.setAttribute("aria-label", (paused ? "Tiếp tục" : "Tạm dừng") + " tự trượt " + label);
+    };
+    updateToggle();
+    toggle.onclick = () => { paused = !paused; updateToggle(); };
+    const delay = () => { resumeAt = performance.now() + 2000; };
+    track.addEventListener("touchend", delay, { passive:true });
+    track.addEventListener("wheel", delay, { passive:true });
     const count = track.children.length;
     let page = 0;
     track.onscroll = () => {
@@ -788,9 +805,18 @@ async function loadHistory() {
       next.disabled = page === count - 1;
       controls.querySelector("span").textContent = `${page + 1} / ${count}`;
     };
-    prev.onclick = () => track.scrollTo({ left: (page - 1) * track.clientWidth });
-    next.onclick = () => track.scrollTo({ left: (page + 1) * track.clientWidth });
+    const go = index => track.scrollTo({ left: index * track.clientWidth });
+    prev.onclick = () => { delay(); go(page - 1); };
+    next.onclick = () => { delay(); go(page + 1); };
+    sliders.push(() => {
+      if (paused || performance.now() < resumeAt || track.matches(":active, :focus-visible")) return;
+      const rect = track.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < innerHeight) go((page + 1) % count);
+    });
   }
+  if (sliders.length) historyTimer = setInterval(() => {
+    if (!document.hidden) sliders.forEach(advance => advance());
+  }, 2000);
 }
 
 function activateTab(tab) {

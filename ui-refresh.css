@@ -656,6 +656,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 .activity-group li p { grid-column:2/-1; margin:0; color:#725044; font:italic 14px/1.6 var(--display-vi,Georgia,serif); }
 .activity-controls button { background:none; border:0; color:var(--accent); width:44px; height:44px; padding:0; font:26px/1 Arial,sans-serif; cursor:pointer; }
 .activity-controls button:disabled { opacity:.3; cursor:default; }
+.activity-controls .activity-pause { font:700 13px/1 Arial,sans-serif; }
 .activity-controls button:enabled:hover { background:var(--tint); border-radius:50%; }
 @media(max-width:760px) {
   #historyList { grid-template-columns:1fr; }
