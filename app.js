@@ -32,8 +32,6 @@ function loadBankSuggestions() {
 let shareOrigin = "";
 let recipient = "";
 let selectedEnvelope = "LOC";
-let historyIndex = 0;
-let historyTimer;
 let toastTimer;
 
 const envelopeMeta = {
@@ -733,78 +731,39 @@ async function drawFortune() {
   }
 }
 
-function startHistoryTimer() {
-  clearInterval(historyTimer);
-  if (document.hidden) return;
-  if (document.querySelector(".history-carousel:is(:hover, :focus-within)"))
-    return;
-  if ($$(".history-item", $("#historyList")).length > 1)
-    historyTimer = setInterval(
-      () => showHistorySlide(historyIndex + 1, false),
-      6000,
-    );
+function historyRow(item) {
+  const actor = item.user_name || item.user_email ||
+    (item.user_provider ? `Tài khoản ${item.user_provider}` : "Người chơi");
+  const stamp = String(item.created_at);
+  const date = new Date(/(Z|[+-]\d\d:?\d\d)$/i.test(stamp) ? stamp : stamp + "Z");
+  const result = item.type === "lixi" ? money(item.item_value) : item.item_title;
+  const detail = item.type === "lixi" ? item.item_title : item.item_value;
+  return `<li>
+    <strong>${escapeHTML(actor)}</strong><b>${escapeHTML(result)}</b>
+    <span>${escapeHTML(detail)}</span><small>${date.toLocaleString("vi-VN")}</small>
+    ${item.blessing ? `<p>“${escapeHTML(item.blessing)}”</p>` : ""}
+  </li>`;
 }
-function showHistorySlide(index, restart = true) {
-  const list = $("#historyList");
-  const slides = $$(".history-item", list);
-  if (!slides.length) return;
-  historyIndex = (index + slides.length) % slides.length;
-  list.style.transform = `translateX(-${historyIndex * 100}%)`;
-  $$("#historyDots button").forEach((dot, i) => {
-    dot.classList.toggle("active", i === historyIndex);
-    slides[i].classList.toggle("is-current", i === historyIndex);
-    dot.setAttribute("aria-current", String(i === historyIndex));
-  });
-  if (restart) startHistoryTimer();
-}
-function setupHistory() {
-  const list = $("#historyList");
-  const dots = $("#historyDots");
-  const slides = $$(".history-item", list);
-  historyIndex = 0;
-  document
-    .querySelectorAll(".history-arrow")
-    .forEach((button) => (button.disabled = slides.length < 2));
-  dots.innerHTML = slides
-    .map(
-      (_, i) =>
-        `<button type="button" class="${i === 0 ? "active" : ""}" aria-label="Xem dấu ấn ${i + 1}" aria-current="${i === 0}"></button>`,
-    )
-    .join("");
-  $$("#historyDots button").forEach((dot, i) => {
-    dot.onclick = () => showHistorySlide(i);
-  });
-  $("#historyPrev").onclick = () => showHistorySlide(historyIndex - 1);
-  $("#historyNext").onclick = () => showHistorySlide(historyIndex + 1);
-  const viewport = $(".history-carousel");
-  viewport.onmouseenter = () => clearInterval(historyTimer);
-  viewport.onmouseleave = startHistoryTimer;
-  viewport.onfocusin = () => clearInterval(historyTimer);
-  viewport.onfocusout = (event) => {
-    if (!viewport.contains(event.relatedTarget)) startHistoryTimer();
-  };
-  showHistorySlide(0, false);
-  startHistoryTimer();
-}
+
 async function loadHistory() {
   const items = await api("/api/history");
-  $("#historyList").innerHTML = items.length
-    ? items
-        .map((item) => {
-          const isLixi = item.type === "lixi";
-          const actor =
-            item.user_name ||
-            item.user_email ||
-            (item.user_provider
-              ? `Tài khoản ${item.user_provider}`
-              : "Người chơi");
-          const action = isLixi ? "vừa nhận lì xì" : "vừa gieo quẻ";
-          const date = new Date(`${item.created_at}Z`).toLocaleString("vi-VN");
-          return `<article class="history-item"><span class="history-icon" aria-hidden="true">${isLixi ? "✿" : "☯"}</span><div class="history-copy"><b>${escapeHTML(actor)} ${action}</b><small><span>${escapeHTML(item.item_title)}</span><span class="history-time">${date}</span></small>${item.blessing ? `<p class="history-blessing">“${escapeHTML(item.blessing)}”</p>` : ""}</div><span class="history-value" aria-label="${isLixi ? "Số tiền" : "Kết quả"}">${isLixi ? money(item.item_value) : escapeHTML(item.item_value)}</span></article>`;
-        })
-        .join("")
-    : '<div class="empty-history">Chưa có dấu ấn nào. Hãy rút lì xì hoặc gieo quẻ nhé.</div>';
-  setupHistory();
+  const list = $("#historyList");
+  list.innerHTML = [["lixi", "Lì xì"], ["fortune", "Gieo quẻ"]].map(([type, label]) => {
+    const rows = items.filter(item => item.type === type);
+    return `<section class="activity-group">
+      <h3>${label}</h3>
+      ${rows.length ? `<ol id="recent-${type}">${rows.map(historyRow).join("")}</ol>`
+        : `<p>Chưa có lượt ${type === "lixi" ? "nhận lì xì" : "gieo quẻ"} gần đây.</p>`}
+      ${rows.length > 3 ? `<button type="button" aria-expanded="false" aria-controls="recent-${type}">Xem thêm</button>` : ""}
+    </section>`;
+  }).join("");
+  for (const button of list.querySelectorAll("button")) {
+    button.onclick = () => {
+      const expanded = button.closest("section").classList.toggle("expanded");
+      button.setAttribute("aria-expanded", String(expanded));
+      button.textContent = expanded ? "Thu gọn" : "Xem thêm";
+    };
+  }
 }
 
 function activateTab(tab) {
@@ -1273,7 +1232,6 @@ for (const type of musicGestures) {
 }
 window.addEventListener('pageshow', () => audioManager.playBgm());
 document.addEventListener('visibilitychange', () => {
-  startHistoryTimer();
   if (!document.hidden) audioManager.playBgm();
 });
 menuButton.addEventListener("click", () =>

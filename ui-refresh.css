@@ -612,7 +612,29 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 
 /* Lịch sử lượt chơi */
 #history { padding:32px 0 20px; border-block:1px solid #a6553124; background:#fff8ed70; }
-#history .section-shell { max-width:596px; }
+#history .section-shell { max-width:1000px; }
+#historyList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 6%; }
+.activity-group { min-width:0; color:#583a32; overflow-wrap:anywhere; }
+.activity-group h3 { margin:0; color:#812638; font:600 21px/1.5 var(--display-vi,Georgia,serif); }
+.activity-group h3::before { content:"✦"; color:#b27a32; font-size:16px; margin-right:9px; }
+.activity-group ol { list-style:none; margin:0; padding:0; }
+.activity-group li {
+  display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap:4px 12px; padding:15px 0; font-size:14px; line-height:1.5;
+}
+.activity-group:not(.expanded) li:nth-child(n+4) { display:none; }
+.activity-group li + li { border-top:1px solid #a56a3726; }
+.activity-group b,.activity-group small { text-align:right; }
+.activity-group b { color:#872337; font-variant-numeric:tabular-nums; }
+.activity-group span,.activity-group small { color:#75564b; font-size:12px; }
+.activity-group p { grid-column:1/-1; font-size:14px; line-height:1.55; }
+.activity-group li p { margin:4px 0 0; font-style:italic; }
+.activity-group button { background:none; border:0; color:#872337; min-height:44px; padding:0 4px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.activity-group button:hover { text-decoration:underline; }
+@media(max-width:760px) {
+  #historyList { grid-template-columns:1fr; }
+  #history { padding-block:26px; }
+}
 #history .history-heading { display:flex; flex-flow:row nowrap; justify-content:space-between; text-align:left; margin-bottom:16px; }
 #historyTitle { font-size:clamp(22px, 4vw, 28px); margin:0; }
 #clearHistory, #history .history-arrow {
@@ -629,60 +651,7 @@ body:has(#blessingGate[open]) { overflow:hidden; }
 #clearHistory:disabled { opacity:.65; cursor:wait; }
 #clearHistory.is-loading span { animation:history-spin .75s linear infinite; }
 @keyframes history-spin { to { transform:rotate(360deg); } }
-#history .history-carousel { display:block; }
-.history-viewport { border:1px solid #a0663929; border-radius:13px; background:#fffdf7; box-shadow:0 4px 16px #73311409; }
-#history .history-item {
-  display:grid; grid-template-columns:38px minmax(0,1fr) auto; gap:14px;
-  min-width:0; min-height:84px; padding:16px 20px; border:0; border-radius:0;
-  background:linear-gradient(105deg,#fff6e6, #fffdf9 38%, #fffbf2);
-  opacity:.35; transition:opacity .42s ease;
-}
-#history .is-current { opacity:1; }
-.history-icon {
-  display:grid; place-items:center; width:38px; aspect-ratio:1; border-radius:50%;
-  background:var(--wine); color:#ffe0a0; font-size:22px; box-shadow:inset 0 0 0 3px var(--wine), inset 0 0 0 4px #edc77d99;
-}
-.history-item:has([aria-label="Kết quả"]) .history-icon { background:#f9eedc; color:#996933; font-size:18px; box-shadow:none; }
-.history-copy { color:#49282a; overflow-wrap:anywhere; }
-#history .history-copy b { font-size:14px; font-weight:600; line-height:1.5; }
-#history .history-copy small { display:flex; flex-wrap:wrap; gap:2px 10px; font-size:12px; color:#785951; }
-.history-time { white-space:nowrap; font-variant-numeric:tabular-nums; }
-.history-blessing { margin:6px 0 0; color:#805747; font-size:13px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-#history .history-value {
-  text-align:center; border-left:1px solid #ad754633; padding:2px 0 2px 18px;
-  margin:0; white-space:nowrap; font-size:19px; line-height:1.4;
-}
-.history-value::before {
-  content:attr(aria-label); display:block; color:#94612f; margin-bottom:4px;
-  font:500 10px/1.4 'Be Vietnam Pro',sans-serif; letter-spacing:.15em; text-transform:uppercase;
-}
-.history-controls { display:flex; justify-content:center; align-items:center; gap:4px; margin-top:7px; }
-#history .history-arrow { width:42px; height:42px; padding:0; border-radius:50%; }
-.history-arrow::before {
-  content:''; width:8px; height:8px; border:solid currentColor;
-  border-width:0 1.5px 1.5px 0; transform:rotate(-45deg);
-}
-#historyPrev::before { transform:rotate(135deg); }
-#history .history-arrow:disabled { opacity:.35; cursor:default; }
-#historyDots { gap:0; margin:0; }
-#historyDots button { width:16px; height:40px; background:none; display:grid; place-items:center; }
-#historyDots button::before { content:''; width:5px; height:5px; border-radius:6px; background:#cbb19d; transition:width .25s; }
-#historyDots button:hover::before { background:#a96a57; }
-#historyDots button.active::before { width:13px; background:var(--wine); }
-@media(max-width:560px) {
-  #history { padding:26px 0 20px; }
-  #history .eyebrow { font-size:10px; }
-  #history .history-item { grid-template-columns:38px minmax(0,1fr); padding:16px; gap:12px; }
-  .history-icon { width:38px; font-size:18px; }
-  #history .history-copy b { font-size:14px; }
-  #history .history-copy small { flex-direction:column; }
-  #history .history-value { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; border:0; border-top:1px solid #ad754633; padding:10px 0 0; font-size:17px; }
-  .history-value::before { margin:0; }
-  .history-controls { gap:6px; margin-top:9px; }
-  #historyDots button { width:min(5vw,16px); }
-}
 @media(prefers-reduced-motion:reduce) {
-  #history .history-list, #history .history-item, #historyDots button::before, #history .history-arrow { transition:none; }
   #clearHistory.is-loading span { animation:none; }
 }
 /* Các khung gốc của Fortune Stick Shaking Animation.gif */
